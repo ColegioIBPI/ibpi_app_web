@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
 import {
   auditoriaDoDocumentoSchema,
   origemSchema,
@@ -51,19 +52,29 @@ export const COLUNAS_DO_BOLETIM = [
 
 export type ColunaDoBoletim = (typeof COLUNAS_DO_BOLETIM)[number];
 
-/** O que o boletim do colégio imprime hoje. A cópia nasce com isto. */
-export const ROTULOS_PADRAO_DO_BOLETIM: Record<ColunaDoBoletim, string> = {
-  disciplina: "DISCIPLINA",
-  projeto: "PROJETO",
-  tarefas: "TAREFAS",
-  av: "AV",
-  media: "MÉDIA",
-  total: "TOTAL",
-  recuperacao: "REC",
-  mediaFinal: "MÉDIA",
-  situacao: "SITUAÇÃO",
-  faltas: "Faltas",
-};
+/**
+ * O que o boletim do colégio imprime. A cópia nasce com isto.
+ *
+ * Depende do ano porque a 2ª avaliação passou a se chamar PL em 2027 —
+ * ver `core/escola/avaliacoes.ts`. O campo continua `tarefas`, e as notas
+ * já lançadas continuam valendo: muda só o que está escrito no cabeçalho.
+ */
+export function rotulosPadraoDoBoletim(
+  anoLetivo: number,
+): Record<ColunaDoBoletim, string> {
+  return {
+    disciplina: "DISCIPLINA",
+    projeto: "PROJETO",
+    tarefas: rotuloDeTarefas(anoLetivo).toUpperCase(),
+    av: "AV",
+    media: "MÉDIA",
+    total: "TOTAL",
+    recuperacao: "REC",
+    mediaFinal: "MÉDIA",
+    situacao: "SITUAÇÃO",
+    faltas: "Faltas",
+  };
+}
 
 /**
  * Colunas que não se escondem.

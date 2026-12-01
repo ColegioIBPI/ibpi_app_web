@@ -4,6 +4,7 @@ import Link from "next/link";
 import { exigirPermissao } from "@/core/auth/guards";
 import { alocacoesVisiveis } from "@/core/escola/alocacoes.server";
 import { anoLetivoEscolhido } from "@/core/escola/ano-letivo.server";
+import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
 import { trimestreDaQuery } from "@/core/lib/ano-letivo";
 import { resumoDoCriterio } from "@/features/cursos/domain/criterio";
 import { criterioPublicado } from "@/features/cursos/services/criterios.server";
@@ -26,7 +27,10 @@ export default async function NotasPage({
   // critério **geral** do colégio. O da turma aparece na tela de
   // lançamento, onde há uma turma só. Publicado apenas: uma linha solta
   // não tem onde dizer que é rascunho.
-  const geral = await criterioPublicado(await anoLetivoEscolhido(), null);
+  const anoLetivo = await anoLetivoEscolhido();
+  const geral = await criterioPublicado(anoLetivo, null);
+  // Sem critério cadastrado, a frase é o que o sistema de fato calcula.
+  const tarefas = rotuloDeTarefas(anoLetivo);
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,7 +39,7 @@ export default async function NotasPage({
         <p className="text-ink-muted mt-1 text-sm">
           {geral
             ? resumoDoCriterio(geral)
-            : "Projeto, Tarefas e AV por aluno. A média do trimestre é (Projeto + Tarefas + AV) ÷ 3."}
+            : `Projeto, ${tarefas} e AV por aluno. A média do trimestre é (Projeto + ${tarefas} + AV) ÷ 3.`}
         </p>
       </div>
 

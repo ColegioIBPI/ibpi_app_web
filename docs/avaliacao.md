@@ -12,13 +12,30 @@ no banco, e tem teste para cada caso.
 | Item                     | Regra                                        |
 | ------------------------ | -------------------------------------------- |
 | Períodos                 | **3 trimestres**                             |
-| Avaliações por trimestre | **Projeto**, **Tarefas**, **AV**             |
+| Avaliações por trimestre | **Projeto**, **Tarefas**/**PL**, **AV**      |
 | Escala                   | 0 a 10, com **duas** casas decimais          |
 | Média que aprova direto  | **5,0** até 2026 · **6,0** de 2027 em diante |
 | Média após a recuperação | **5,0**, em todos os anos                    |
 | Frequência mínima        | **75%** (mais de 25% de faltas reprova)      |
 | Recuperação              | apenas **final**, no fim do ano              |
 | Abrangência              | mesma regra para EF, EM, EJA e Cursos Livres |
+
+### "Tarefas" virou "PL" em 2027
+
+O critério de 2027 renomeou a 2ª avaliação do trimestre: era **Tarefas**,
+passou a ser **PL**. É a mesma avaliação, com o mesmo peso — e o **campo do
+banco continua `tarefas`**, de modo que nenhuma nota lançada precisou ser
+tocada.
+
+O rótulo é **por ano**, pelo mesmo motivo da média: reimprimir o boletim de
+2026 tem de produzir o documento que a família recebeu, com os nomes que
+estavam nele. A segunda via é o que a família leva para a escola seguinte;
+divergir da primeira não é opção.
+
+O nome vem de [`core/escola/avaliacoes.ts`](../src/core/escola/avaliacoes.ts)
+e chega à tela de lançamento, ao cabeçalho do boletim e ao boletim 2. No
+boletim 2, o que a secretaria digitou continua ganhando do rótulo do ano:
+ela renomeou aquela coluna naquele documento de propósito.
 
 ### A média que aprova mudou em 2027
 

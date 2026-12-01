@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { exigirArea } from "@/core/auth/guards";
+import { mediaParaAprovacaoDireta } from "@/core/escola/aprovacao";
+import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
 import { anoLetivoAtual } from "@/core/lib/ano-letivo";
 import { Card } from "@/core/ui/card";
 import { EmptyState } from "@/core/ui/states";
@@ -84,7 +86,7 @@ export default async function BoletimDoPortalPage({
           <p className="text-ink-muted mt-1 text-sm">
             {primeiro
               ? resumoDoCriterio(primeiro)
-              : "Média do trimestre = (Projeto + Tarefas + AV) ÷ 3. Aprovação com média 5,0 e frequência de 75%."}
+              : `Média do trimestre = (Projeto + ${rotuloDeTarefas(ano)} + AV) ÷ 3. Aprovação com média ${mediaParaAprovacaoDireta(ano).toFixed(2).replace(".", ",")} e frequência de 75%.`}
           </p>
         </div>
 

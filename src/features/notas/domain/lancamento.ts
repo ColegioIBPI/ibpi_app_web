@@ -1,3 +1,4 @@
+import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
 import type { AvaliacoesDoTrimestre, Nota, Trimestre } from "@/core/modelo";
 
 /**
@@ -13,11 +14,21 @@ export const AVALIACOES = ["projeto", "tarefas", "av"] as const;
 
 export type CampoDeAvaliacao = (typeof AVALIACOES)[number];
 
-export const ROTULOS_DE_AVALIACAO: Record<CampoDeAvaliacao, string> = {
-  projeto: "Projeto",
-  tarefas: "Tarefas",
-  av: "AV",
-};
+/**
+ * Como a tela de lançamento chama cada avaliação, no ano dado.
+ *
+ * O campo não muda com o rótulo: o professor que lançava "Tarefas" em
+ * 2026 lança "PL" em 2027, e é a mesma coluna do banco.
+ */
+export function rotulosDeAvaliacao(
+  anoLetivo: number,
+): Record<CampoDeAvaliacao, string> {
+  return {
+    projeto: "Projeto",
+    tarefas: rotuloDeTarefas(anoLetivo),
+    av: "AV",
+  };
+}
 
 /** Id determinístico: um lançamento por aluno, disciplina e trimestre. */
 export function idDaNota(
@@ -121,9 +132,12 @@ export interface ResultadoDaValidacao {
  */
 export function validarLancamento(
   linhas: readonly LinhaDeLancamento[],
+  /** Só para a mensagem de erro nomear a avaliação como a tela a chama. */
+  anoLetivo: number,
 ): ResultadoDaValidacao {
   const validadas: LinhaValidada[] = [];
   const erros: Record<string, string> = {};
+  const rotulos = rotulosDeAvaliacao(anoLetivo);
 
   for (const linha of linhas) {
     const avaliacoes: Record<string, number | null> = {};
@@ -132,7 +146,7 @@ export function validarLancamento(
       const { valor, erro } = paraNota(linha.avaliacoes[campo]);
 
       if (erro) {
-        erros[linha.matricula] = `${ROTULOS_DE_AVALIACAO[campo]}: ${erro}`;
+        erros[linha.matricula] = `${rotulos[campo]}: ${erro}`;
         break;
       }
 

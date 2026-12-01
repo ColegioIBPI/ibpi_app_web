@@ -36,6 +36,7 @@ const linha = (
 function montar(
   linhas: LinhaDeLancamento[],
   faltasDoDiario: Record<string, number> = {},
+  anoLetivo = 2026,
 ) {
   return render(
     <GradeDeNotas
@@ -43,6 +44,7 @@ function montar(
       trimestre={2}
       linhas={linhas}
       faltasDoDiario={faltasDoDiario}
+      anoLetivo={anoLetivo}
     />,
   );
 }
@@ -55,6 +57,24 @@ beforeEach(() => {
 });
 
 describe("GradeDeNotas", () => {
+  it("chama a 2ª avaliação de Tarefas até 2026 e de PL de 2027 em diante", () => {
+    /*
+      É a mesma avaliação e o mesmo campo do banco: o critério de 2027 só
+      mudou o nome. Por ano porque o lançamento de 2026 continua sendo o
+      que o professor lançou, com o nome que estava na tela dele.
+    */
+    const { unmount } = montar([linha("26007", "Bruno Lima")]);
+
+    expect(screen.getByLabelText("Tarefas de Bruno Lima")).toBeInTheDocument();
+    expect(screen.queryByLabelText("PL de Bruno Lima")).toBeNull();
+
+    unmount();
+    montar([linha("26007", "Bruno Lima")], {}, 2027);
+
+    expect(screen.getByLabelText("PL de Bruno Lima")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tarefas de Bruno Lima")).toBeNull();
+  });
+
   it("mostra a média enquanto o professor digita", async () => {
     // Descobrir só depois de salvar que uma nota saiu trocada custa uma ida
     // e volta a cada erro de digitação.

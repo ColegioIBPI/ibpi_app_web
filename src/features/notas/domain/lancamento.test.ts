@@ -111,19 +111,20 @@ describe("montarLancamento", () => {
 
 describe("validarLancamento", () => {
   it("converte o que foi digitado", () => {
-    const { linhas, erros } = validarLancamento([
-      linha("26007", "7,5", "8", "0"),
-    ]);
+    const { linhas, erros } = validarLancamento(
+      [linha("26007", "7,5", "8", "0")],
+      2026,
+    );
 
     expect(erros).toEqual({});
     expect(linhas[0].avaliacoes).toEqual({ projeto: 7.5, tarefas: 8, av: 0 });
   });
 
   it("prende o erro à matrícula, para a tela apontar a linha", () => {
-    const { linhas, erros } = validarLancamento([
-      linha("25047", "7", "7", "7"),
-      linha("26007", "7", "abc", ""),
-    ]);
+    const { linhas, erros } = validarLancamento(
+      [linha("25047", "7", "7", "7"), linha("26007", "7", "abc", "")],
+      2026,
+    );
 
     expect(erros["26007"]).toContain("Tarefas");
     expect(erros["25047"]).toBeUndefined();
@@ -132,7 +133,7 @@ describe("validarLancamento", () => {
   });
 
   it("campo vazio vira nota nula, sem erro", () => {
-    const { linhas, erros } = validarLancamento([linha("26007", "7", "", "")]);
+    const { linhas, erros } = validarLancamento([linha("26007", "7", "", "")], 2026);
 
     expect(erros).toEqual({});
     expect(linhas[0].avaliacoes).toEqual({

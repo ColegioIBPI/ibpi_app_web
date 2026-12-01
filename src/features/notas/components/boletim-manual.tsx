@@ -220,9 +220,9 @@ function Editor({
           {COLUNAS_DO_BOLETIM.map((coluna) => (
             <div key={coluna} className="flex flex-col gap-1">
               <TextField
-                label={rotuloDaColuna(coluna, {})}
+                label={rotuloDaColuna(coluna, {}, anoLetivo)}
                 value={rotulos[coluna] ?? ""}
-                placeholder={rotuloDaColuna(coluna, {})}
+                placeholder={rotuloDaColuna(coluna, {}, anoLetivo)}
                 onChange={(evento) =>
                   setRotulos((atuais) => ({
                     ...atuais,
@@ -261,7 +261,7 @@ function Editor({
           <thead>
             <tr className="border-line border-b">
               <th scope="col" className="text-ink-muted py-2 text-left text-xs">
-                {rotuloDaColuna("disciplina", rotulos)}
+                {rotuloDaColuna("disciplina", rotulos, anoLetivo)}
               </th>
               {TRIMESTRES.map((t) => (
                 <th
@@ -274,7 +274,7 @@ function Editor({
                 </th>
               ))}
               <th scope="col" className="text-ink-muted py-2 text-center text-xs">
-                {rotuloDaColuna("mediaFinal", rotulos)}
+                {rotuloDaColuna("mediaFinal", rotulos, anoLetivo)}
               </th>
             </tr>
           </thead>
@@ -292,13 +292,14 @@ function Editor({
                     trimestre={t}
                     linha={linha}
                     rotulos={rotulos}
+                    anoLetivo={anoLetivo}
                     onMudar={(muda) => mudarValor(indice, muda)}
                   />
                 ))}
 
                 <td className="px-0.5 py-1">
                   <Campo
-                    rotulo={`${rotuloDaColuna("mediaFinal", rotulos)} de ${linha.disciplinaNome}`}
+                    rotulo={`${rotuloDaColuna("mediaFinal", rotulos, anoLetivo)} de ${linha.disciplinaNome}`}
                     valor={linha.mediaFinal}
                     onMudar={(valor) =>
                       mudarValor(indice, (atual) => ({
@@ -366,11 +367,14 @@ function CelulasDoTrimestre({
   trimestre,
   linha,
   rotulos,
+  anoLetivo,
   onMudar,
 }: {
   trimestre: string;
   linha: LinhaDoBoletim;
   rotulos: BoletimManual["rotulos"];
+  /** Nomeia a 2ª avaliação: TAREFAS até 2026, PL de 2027 em diante. */
+  anoLetivo: number;
   onMudar: (muda: (linha: LinhaDoBoletim) => LinhaDoBoletim) => void;
 }) {
   const avaliacoes = linha.trimestres?.[trimestre];
@@ -382,7 +386,7 @@ function CelulasDoTrimestre({
       {AVALIACOES.map((campo) => (
         <td key={campo} className="px-0.5 py-1">
           <Campo
-            rotulo={`${rotuloDaColuna(campo, rotulos)} do ${trimestre}º trimestre de ${linha.disciplinaNome}`}
+            rotulo={`${rotuloDaColuna(campo, rotulos, anoLetivo)} do ${trimestre}º trimestre de ${linha.disciplinaNome}`}
             valor={avaliacoes?.[campo] ?? null}
             onMudar={(valor) =>
               onMudar((atual) => ({
@@ -408,7 +412,7 @@ function CelulasDoTrimestre({
       <td className="px-0.5 py-1">
         <Campo
           destacado
-          rotulo={`${rotuloDaColuna("media", rotulos)} do ${trimestre}º trimestre de ${linha.disciplinaNome}`}
+          rotulo={`${rotuloDaColuna("media", rotulos, anoLetivo)} do ${trimestre}º trimestre de ${linha.disciplinaNome}`}
           valor={media}
           onMudar={(valor) =>
             onMudar((atual) => ({

@@ -13,7 +13,7 @@ import {
   AVALIACOES,
   linhasParaGravar,
   paraNota,
-  ROTULOS_DE_AVALIACAO,
+  rotulosDeAvaliacao,
   validarLancamento,
   type CampoDeAvaliacao,
   type LinhaDeLancamento,
@@ -25,6 +25,8 @@ interface GradeProps {
   linhas: LinhaDeLancamento[];
   /** Faltas contadas no diário de classe, por matrícula. */
   faltasDoDiario: Record<string, number>;
+  /** Nomeia as colunas: "Tarefas" até 2026, "PL" de 2027 em diante. */
+  anoLetivo: number;
 }
 
 /**
@@ -39,8 +41,10 @@ export function GradeDeNotas({
   trimestre,
   linhas: iniciais,
   faltasDoDiario,
+  anoLetivo,
 }: GradeProps) {
   const router = useRouter();
+  const rotulos = rotulosDeAvaliacao(anoLetivo);
   const [linhas, setLinhas] = useState(iniciais);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState<string | null>(null);
@@ -82,6 +86,7 @@ export function GradeDeNotas({
 
     const { linhas: validadas, erros: encontrados } = validarLancamento(
       pendentes,
+      anoLetivo,
     );
     setErros(encontrados);
 
@@ -153,7 +158,7 @@ export function GradeDeNotas({
                   scope="col"
                   className="text-ink-muted w-20 py-2 pr-3 font-medium"
                 >
-                  {ROTULOS_DE_AVALIACAO[campo]}
+                  {rotulos[campo]}
                 </th>
               ))}
               <th scope="col" className="text-ink-muted w-20 py-2 pr-3 font-medium">
@@ -192,7 +197,7 @@ export function GradeDeNotas({
                     <td key={campo} className="py-2 pr-3">
                       <input
                         inputMode="decimal"
-                        aria-label={`${ROTULOS_DE_AVALIACAO[campo]} de ${linha.nome}`}
+                        aria-label={`${rotulos[campo]} de ${linha.nome}`}
                         aria-invalid={Boolean(erroDaLinha)}
                         value={linha.avaliacoes[campo]}
                         onChange={(evento) =>

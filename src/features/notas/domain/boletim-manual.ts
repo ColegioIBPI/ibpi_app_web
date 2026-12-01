@@ -1,6 +1,6 @@
 import {
   COLUNAS_OBRIGATORIAS,
-  ROTULOS_PADRAO_DO_BOLETIM,
+  rotulosPadraoDoBoletim,
   type BoletimManual,
   type ColunaDoBoletim,
   type LinhaDoBoletim,
@@ -57,12 +57,19 @@ export function copiarDoCalculado(origem: ParaCopiar) {
   };
 }
 
-/** O rótulo que vale para uma coluna: o do colégio, ou o que foi trocado. */
+/**
+ * O rótulo que vale para uma coluna: o do colégio, ou o que foi trocado.
+ *
+ * O do colégio depende do ano — "TAREFAS" até 2026, "PL" de 2027 —, mas o
+ * que a secretaria digitou no boletim 2 ganha de qualquer um dos dois: ela
+ * renomeou aquela coluna naquele documento de propósito.
+ */
 export function rotuloDaColuna(
   coluna: ColunaDoBoletim,
   rotulos: BoletimManual["rotulos"] | undefined,
+  anoLetivo: number,
 ): string {
-  return rotulos?.[coluna]?.trim() || ROTULOS_PADRAO_DO_BOLETIM[coluna];
+  return rotulos?.[coluna]?.trim() || rotulosPadraoDoBoletim(anoLetivo)[coluna];
 }
 
 /**

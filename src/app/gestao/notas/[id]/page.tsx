@@ -110,6 +110,7 @@ export default async function LancamentoDeNotasPage({
             trimestre={trimestre}
             linhas={linhas}
             faltasDoDiario={faltasDoDiario}
+            anoLetivo={alocacao.anoLetivo}
           />
         )}
       </Card>

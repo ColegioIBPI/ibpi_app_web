@@ -140,6 +140,7 @@ export function Boletim({
       <GradeDeDisciplinas
         linhas={grade}
         faltasPorTrimestre={faltasPorTrimestre}
+        anoLetivo={anoLetivo}
         rotulos={rotulos}
         ocultas={ocultas}
       />
@@ -238,15 +239,19 @@ function Faixa({ children }: { children: React.ReactNode }) {
 function GradeDeDisciplinas({
   linhas,
   faltasPorTrimestre,
+  anoLetivo,
   rotulos,
   ocultas,
 }: {
   linhas: LinhaDoBoletim[];
   faltasPorTrimestre: Record<string, number>;
+  /** Decide o cabeçalho da 2ª avaliação: TAREFAS até 2026, PL de 2027. */
+  anoLetivo: number;
   rotulos?: BoletimManual["rotulos"];
   ocultas?: ColunaDoBoletim[];
 }) {
-  const rotulo = (coluna: ColunaDoBoletim) => rotuloDaColuna(coluna, rotulos);
+  const rotulo = (coluna: ColunaDoBoletim) =>
+    rotuloDaColuna(coluna, rotulos, anoLetivo);
 
   /*
     As colunas que sobram depois do que a secretaria escondeu no boletim

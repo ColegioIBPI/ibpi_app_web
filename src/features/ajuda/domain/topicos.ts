@@ -210,7 +210,7 @@ export const TOPICOS: Topico[] = [
         tipo: "aviso",
         tom: "nota",
         texto:
-          "O sistema trabalha com **três trimestres**. Média do trimestre = (Projeto + Tarefas + AV) ÷ 3; aprovação com média **5,0** e frequência **75%**.",
+          "O sistema trabalha com **três trimestres**. Média do trimestre = (Projeto + PL + AV) ÷ 3; aprovação direta com média **6,0** e frequência **75%**. Quem fica abaixo de 6,0 faz a recuperação final, que aprova com **5,0**. Até 2026 valia 5,0 para aprovar direto, e a 2ª avaliação se chamava Tarefas.",
       },
     ],
   },

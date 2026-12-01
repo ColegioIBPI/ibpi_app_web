@@ -141,13 +141,29 @@ describe("qual boletim vale", () => {
 
 describe("colunas", () => {
   it("sem troca, vale o rótulo do colégio", () => {
-    expect(rotuloDaColuna("av", {})).toBe("AV");
-    expect(rotuloDaColuna("total", undefined)).toBe("TOTAL");
+    expect(rotuloDaColuna("av", {}, 2026)).toBe("AV");
+    expect(rotuloDaColuna("total", undefined, 2026)).toBe("TOTAL");
   });
 
   it("rótulo trocado ganha; em branco não conta como troca", () => {
-    expect(rotuloDaColuna("av", { av: "PROVA" })).toBe("PROVA");
-    expect(rotuloDaColuna("av", { av: "   " })).toBe("AV");
+    expect(rotuloDaColuna("av", { av: "PROVA" }, 2026)).toBe("PROVA");
+    expect(rotuloDaColuna("av", { av: "   " }, 2026)).toBe("AV");
+  });
+
+  it("a 2ª avaliação é TAREFAS até 2026 e PL de 2027 em diante", () => {
+    /*
+      Por ano porque a segunda via de um boletim de 2026 tem de sair
+      igual à primeira: é ela que a família leva para a escola seguinte.
+    */
+    expect(rotuloDaColuna("tarefas", {}, 2026)).toBe("TAREFAS");
+    expect(rotuloDaColuna("tarefas", {}, 2027)).toBe("PL");
+  });
+
+  it("o que a secretaria digitou ganha do rótulo do ano", () => {
+    // Ela renomeou aquela coluna naquele documento de propósito.
+    expect(rotuloDaColuna("tarefas", { tarefas: "TRABALHOS" }, 2027)).toBe(
+      "TRABALHOS",
+    );
   });
 
   it("esconder tira a coluna", () => {
