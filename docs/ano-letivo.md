@@ -318,6 +318,15 @@ Desmarcar deixa o aluno no ano base, e ele continua lá para uma passagem
 depois: a fase 2 é idempotente e só oferece quem ainda não tem matrícula no
 ano novo.
 
+Turma criada com o código errado se apaga pela própria ficha dela, em
+`Turmas › a turma › Apagar`. Não há "renomear": o código é parte do id
+(`2027-EM1A`), e trocá-lo é criar a certa e apagar esta. **Só some turma
+vazia** — a verificação é a mesma do script de apagar o ano, por turma:
+varre todas as coleções atrás de `turmaId` e `turmaIds`, e recusa dizendo
+o que encontrou ("A turma tem 16 matrículas, 462 notas e 4 boletins").
+Os vínculos de professor somem junto, porque turma e vínculo nascem no
+mesmo ato da cópia e sem a turma o vínculo não quer dizer nada.
+
 O alerta vermelho de estrutura incompleta vai aparecer enquanto o ano novo
 tiver menos turmas que o base. Nesse fluxo ele é esperado, e por isso
 avisa em vez de travar: ele existe para quem copiou a estrutura pela

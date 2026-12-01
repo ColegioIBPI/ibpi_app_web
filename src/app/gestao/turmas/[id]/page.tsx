@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/core/ui/table";
 import { formatDate } from "@/core/lib/format";
+import { ApagarTurma } from "@/features/turmas/components/apagar-turma";
 import {
   listarAlunosDaTurma,
   obterTurma,
@@ -86,6 +87,17 @@ export default async function TurmaPage({
               <Pencil className="size-4" aria-hidden />
               Editar
             </Link>
+          )}
+
+          {/* Fica ao lado de Editar porque é a outra metade da correção: o
+              código é parte do id, e trocá-lo é criar a turma certa e
+              apagar esta. */}
+          {podeEditar && (
+            <ApagarTurma
+              id={turma.id}
+              codigo={turma.codigo}
+              anoLetivo={turma.anoLetivo}
+            />
           )}
         </div>
       </div>
