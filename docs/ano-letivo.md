@@ -282,6 +282,7 @@ Seguem o seletor, com turma e situação daquele ano:
 | --- | --- |
 | `Alunos` | quem cursou o ano, na turma e com a situação do ano |
 | `Turmas` | as turmas do ano, e quantos alunos ativos cada uma teve |
+| `Nova turma` | nasce no ano do seletor (editável, para montar 2028 em 2026) |
 | `Situação das matrículas` | a lista a mudar é a do ano, e o cabeçalho diz qual |
 | Atas (matrículas, ativos, cancelados, concluídos, transferidos) | o documento que a escola assina |
 | Planilhão | fica ao lado da lista, com os mesmos filtros |
@@ -300,6 +301,27 @@ registra, gravando as duas coisas.
 Ano aberto e ainda sem ninguém é o estado normal de quem acabou de copiar
 a estrutura: as duas telas dizem qual é o próximo passo, em vez de deixar a
 secretaria concluir que perdeu os alunos.
+
+`Nova turma` trazia o ano do **relógio**, não o do seletor. Quem estava em
+2027 em dezembro de 2026 criava uma turma de 2026 sem nada na tela
+contradizer, e o erro só aparecia depois, como turma sobrando no ano
+anterior. O campo continua editável — montar 2028 em 2026 é legítimo —, e a
+tela diz de que ano ele vem.
+
+### Abrir o ano turma a turma
+
+Copiar a estrutura inteira é o caminho rápido, não o único. Quem prefere ir
+devagar cria uma turma de cada vez em `Turmas › Nova turma`, com o seletor
+no ano novo, e passa só a turma de origem que quiser — a fase 2 é turma a
+turma, e **"Escolher quem passa"** abre os nomes com uma caixa cada.
+Desmarcar deixa o aluno no ano base, e ele continua lá para uma passagem
+depois: a fase 2 é idempotente e só oferece quem ainda não tem matrícula no
+ano novo.
+
+O alerta vermelho de estrutura incompleta vai aparecer enquanto o ano novo
+tiver menos turmas que o base. Nesse fluxo ele é esperado, e por isso
+avisa em vez de travar: ele existe para quem copiou a estrutura pela
+metade sem perceber, não para quem escolheu ir assim.
 
 ## O que ainda não segue o ano
 
