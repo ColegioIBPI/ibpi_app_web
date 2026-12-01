@@ -109,6 +109,39 @@ consertar. Daí em diante, a correção é pela ficha de cada aluno.
 Aluno que não tem registro no ano anterior é **mantido**: ele não veio de
 passagem nenhuma, e apagá-lo seria apagar uma matrícula legítima.
 
+### Apagar um ano aberto errado
+
+Acontece: a estrutura se copia da base errada, alguém cria turmas a mais à
+mão, os códigos saem trocados. Enquanto **ninguém entrou no ano**, a
+correção é apagar e abrir de novo, em vez de consertar dezesseis turmas uma
+a uma.
+
+[`scripts/apagar-ano-letivo.mts`](../scripts/apagar-ano-letivo.mts) apaga,
+do ano pedido, as turmas, os vínculos, os critérios de avaliação e os dias
+de aula:
+
+```
+npx tsx --conditions=react-server --env-file=.env.local \
+  scripts/apagar-ano-letivo.mts 2027 --gravar
+```
+
+Sem `--gravar` ele lista documento por documento e não grava nada.
+
+**Ele recusa assim que o ano começou a viver.** A verificação varre todas
+as outras coleções, e não uma lista de lançamentos conhecidos: uma lista
+envelhece, e a coleção criada no mês que vem não estaria nela — o script
+apagaria a turma por baixo dela em silêncio. Varrer erra para o lado de
+recusar. Procura por `anoLetivo`, por `turmaId` e por `turmaIds`, e à parte
+pelos cadastros de aluno apontando para turma do ano, que não carregam ano
+nenhum e escapariam da varredura.
+
+Ano com aluno dentro se desfaz **primeiro** por
+`desfazer-passagem-de-ano.mts`, e só depois por aqui. É a mensagem que o
+próprio script dá quando recusa.
+
+Isto não é o "excluir" do colégio, e nunca toca em aluno: aluno sai por
+data de exclusão, e o que ele viveu num ano fica naquele ano.
+
 ### Corrigir registros antigos
 
 Até a situação passar a ser por ano, só o cadastro era atualizado: os
