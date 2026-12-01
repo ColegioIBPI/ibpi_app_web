@@ -108,6 +108,19 @@ describe("turmaSchema", () => {
     }
   });
 
+  it("sobe o código para maiúsculas, para o documento não contradizer o id", () => {
+    // O id já é maiúsculo. Gravar `em1a` no campo deixaria a turma em
+    // minúsculas em toda tela, no boletim e na ata.
+    const turma = turmaSchema.parse({
+      codigo: " em1a ",
+      anoLetivo: 2026,
+      segmento: "medio",
+      turno: "manha",
+    });
+
+    expect(turma.codigo).toBe("EM1A");
+  });
+
   it("aceita curso que não é um dos quatro antigos", () => {
     // O schema deixou de ser `enum` quando o colégio passou a cadastrar os
     // próprios cursos: recusar aqui impediria de gravar a turma do curso

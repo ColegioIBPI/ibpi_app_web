@@ -93,4 +93,16 @@ describe("idDaTurma", () => {
   it("gera id utilizável a partir de código com pontuação", () => {
     expect(idDaTurma(2026, "E.J.A. EM")).toBe("2026-EJAEM");
   });
+
+  it("sobe o código para maiúsculas", () => {
+    /*
+      O id é a única trava contra a turma duplicada. Sem isto, `em1a` e
+      `EM1A` viram dois documentos, a conferência de "já existe esta
+      turma" não acusa nada, e a lista mostra duas turmas onde a escola
+      tem uma.
+    */
+    expect(idDaTurma(2026, "em1a")).toBe("2026-EM1A");
+    expect(idDaTurma(2026, "Em1a")).toBe(idDaTurma(2026, "EM1A"));
+    expect(idDaTurma(2026, "e.j.a. em")).toBe("2026-EJAEM");
+  });
 });

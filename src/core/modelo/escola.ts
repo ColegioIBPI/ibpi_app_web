@@ -26,13 +26,28 @@ import {
  * Id do documento da turma: ela sempre pertence a um ano letivo, então o
  * ano faz parte da chave (`2026-EM1A`). A pontuação sai porque id de
  * documento não pode conter barra.
+ *
+ * O código sobe para **maiúsculas** porque o id é a única trava contra a
+ * turma duplicada: `em1a` e `EM1A` gerariam dois documentos, a conferência
+ * de "já existe esta turma" não acusaria nada, e a lista mostraria duas
+ * turmas onde a escola tem uma. Quem monta o ano seguinte então escolhe um
+ * destino sem ter como saber qual das duas é a boa.
  */
 export function idDaTurma(anoLetivo: number, codigo: string): string {
-  return `${anoLetivo}-${codigo.replace(/[^A-Za-z0-9]/g, "")}`;
+  return `${anoLetivo}-${codigo.replace(/[^A-Za-z0-9]/g, "").toUpperCase()}`;
 }
 
 export const turmaSchema = z.object({
-  codigo: z.string().trim().min(1, "Informe o código da turma"),
+  /*
+    Sobe para maiúsculas junto com o id, senão o documento contradiz a
+    própria chave: id `2027-EM1A` com código `em1a`, e a turma apareceria
+    em minúsculas em toda tela, no boletim e na ata.
+  */
+  codigo: z
+    .string()
+    .trim()
+    .min(1, "Informe o código da turma")
+    .transform((valor) => valor.toUpperCase()),
   anoLetivo: z.number().int(),
   segmento: segmentoSchema,
   segmentoRotulo: z.string().optional(),

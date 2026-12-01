@@ -97,10 +97,18 @@ export function FormularioDeTurma({
 
       <Card title="Dados da turma">
         <div className="grid gap-4 sm:grid-cols-2">
+          {/*
+            O `uppercase` é só visual, e de propósito: quem grava é o
+            servidor, que sobe o código de qualquer jeito. Mas ver o
+            próprio texto virar maiúsculo enquanto digita explica a regra
+            melhor que qualquer aviso embaixo do campo — e evita a
+            surpresa de salvar `em1a` e a turma aparecer como `EM1A`.
+          */}
           <TextField
             label="Código"
             required
             hint="Como a secretaria escreve: EM1A, E.J.A. EF"
+            className="uppercase"
             error={errors.codigo?.message}
             {...register("codigo")}
           />
