@@ -77,6 +77,32 @@ describe("GradeDeNotas", () => {
     expect(screen.queryByLabelText("Tarefas de Bruno Lima")).toBeNull();
   });
 
+  it("de 2027 em diante, a coluna do PL vem antes da do Projeto", () => {
+    /*
+      O critério de 2027 numera PL como a 1ª nota, e a tela do professor
+      tem de abrir na mesma ordem do documento que a família recebeu —
+      senão a "1ª nota" do critério é a 2ª coluna da tela.
+    */
+    const cabecalhos = () =>
+      screen
+        .getAllByRole("columnheader")
+        .map((celula) => celula.textContent?.trim());
+
+    const { unmount } = montar([linha("26007", "Bruno Lima")], {}, 2027);
+    expect(cabecalhos()).toEqual(
+      expect.arrayContaining(["PL", "Projeto", "AV"]),
+    );
+    expect(cabecalhos().indexOf("PL")).toBeLessThan(
+      cabecalhos().indexOf("Projeto"),
+    );
+
+    unmount();
+    montar([linha("26007", "Bruno Lima")], {}, 2026);
+    expect(cabecalhos().indexOf("Projeto")).toBeLessThan(
+      cabecalhos().indexOf("Tarefas"),
+    );
+  });
+
   it("no EJA, a grade tem uma coluna só e a média é a própria nota", async () => {
     /*
       O EJA tem 2 bimestres de 1 avaliação. Com as três colunas do

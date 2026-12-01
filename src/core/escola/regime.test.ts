@@ -7,9 +7,28 @@ describe("regimeDoCurso", () => {
     const regime = regimeDoCurso("medio", 2027);
 
     expect(regime.periodos).toEqual([1, 2, 3]);
-    expect(regime.avaliacoes).toEqual(["projeto", "tarefas", "av"]);
     expect(regime.nomeDoPeriodo).toBe("Trimestre");
     expect(regime.nomeDaMedia).toBe("anual");
+  });
+
+  it("de 2027 em diante o PL vem antes do Projeto", () => {
+    /*
+      O critério de 2027 numera PL como a 1ª nota. Até 2026 o boletim do
+      colégio abria por Projeto, e a segunda via daquele ano tem de sair
+      na ordem em que foi emitida.
+
+      A média não muda com a ordem — as três somam e dividem por três.
+    */
+    expect(regimeDoCurso("medio", 2027).avaliacoes).toEqual([
+      "tarefas",
+      "projeto",
+      "av",
+    ]);
+    expect(regimeDoCurso("medio", 2026).avaliacoes).toEqual([
+      "projeto",
+      "tarefas",
+      "av",
+    ]);
   });
 
   it("o EJA tem 2 bimestres de 1 avaliação", () => {

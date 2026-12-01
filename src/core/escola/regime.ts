@@ -1,5 +1,5 @@
 import { mediaParaAprovacaoDireta, MEDIA_APOS_RECUPERACAO } from "@/core/escola/aprovacao";
-import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
+import { ANO_DO_PL, rotuloDeTarefas } from "@/core/escola/avaliacoes";
 import type { AvaliacoesDoTrimestre, Trimestre } from "@/core/modelo";
 
 /**
@@ -86,7 +86,20 @@ export function regimeDoCurso(
   return {
     ...comum,
     periodos: [1, 2, 3],
-    avaliacoes: ["projeto", "tarefas", "av"],
+    /*
+      A ordem é a do critério do ano, e é a ordem em que as colunas
+      aparecem na tela e no boletim. O critério de 2027 numera PL como a
+      1ª nota; até 2026 o boletim do colégio abria por Projeto.
+
+      Por ano pelo mesmo motivo do nome: a segunda via de um boletim de
+      2026 tem de sair na ordem em que foi emitida. A média não muda com
+      a ordem — as três somam e dividem por três —, mas o documento que a
+      família guardou, sim.
+    */
+    avaliacoes:
+      anoLetivo >= ANO_DO_PL
+        ? ["tarefas", "projeto", "av"]
+        : ["projeto", "tarefas", "av"],
     nomeDoPeriodo: "Trimestre",
     nomeDaMedia: "anual",
   };

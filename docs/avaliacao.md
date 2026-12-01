@@ -12,7 +12,7 @@ no banco, e tem teste para cada caso.
 | Item                     | Regra                                        |
 | ------------------------ | -------------------------------------------- |
 | Períodos                 | **3 trimestres** · **2 bimestres** no EJA    |
-| Avaliações por período   | **Projeto**, **Tarefas**/**PL**, **AV** · só **AV** no EJA |
+| Avaliações por período   | **PL**, **Projeto**, **AV** (até 2026: Projeto, Tarefas, AV) · só **AV** no EJA |
 | Escala                   | 0 a 10, com **duas** casas decimais          |
 | Média que aprova direto  | **5,0** até 2026 · **6,0** de 2027 em diante |
 | Média após a recuperação | **5,0**, em todos os anos                    |
@@ -61,6 +61,12 @@ O rótulo é **por ano**, pelo mesmo motivo da média: reimprimir o boletim de
 2026 tem de produzir o documento que a família recebeu, com os nomes que
 estavam nele. A segunda via é o que a família leva para a escola seguinte;
 divergir da primeira não é opção.
+
+A **ordem** das colunas mudou junto: o critério de 2027 numera PL como a 1ª
+nota, e a tela do professor abre na mesma ordem do documento que a família
+recebe — senão a "1ª nota" do critério é a 2ª coluna da tela. Até 2026 o
+boletim do colégio abria por Projeto, e a segunda via daquele ano sai
+assim. A média não muda com a ordem: as três somam e dividem por três.
 
 O nome vem de [`core/escola/avaliacoes.ts`](../src/core/escola/avaliacoes.ts)
 e chega à tela de lançamento, ao cabeçalho do boletim e ao boletim 2. No
