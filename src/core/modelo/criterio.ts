@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import {
+  MEDIA_APOS_RECUPERACAO,
+  mediaParaAprovacaoDireta,
+} from "@/core/escola/aprovacao";
+import {
   auditoriaDoDocumentoSchema,
   origemSchema,
   textoOpcional,
@@ -69,25 +73,38 @@ export type CriterioDeAvaliacao = z.infer<typeof criterioDeAvaliacaoSchema>;
 export type CriterioComId = CriterioDeAvaliacao & { id: string };
 
 /**
- * O que o sistema calcula hoje, para a tela nascer preenchida.
+ * O que o sistema calcula, para a tela nascer preenchida.
  *
  * Vem de `docs/avaliacao.md`, confirmado com a direção. Preencher o
  * formulário com isto evita que o critério publicado contradiga a conta por
  * distração de quem digitou.
+ *
+ * **Depende do ano**: a aprovação direta subiu para 6,0 em 2027, e um
+ * padrão fixo em 5,0 reintroduziria exatamente a contradição que ele
+ * existe para evitar. A média vem de `core/escola/aprovacao.ts`, a mesma
+ * que o boletim aplica.
  */
-export const CRITERIO_PADRAO = {
-  periodos: 3,
-  nomeDoPeriodo: "Trimestre",
-  avaliacoes: [
-    { nome: "Projeto", peso: "1/3 da média do período", descricao: null },
-    { nome: "Tarefas", peso: "1/3 da média do período", descricao: null },
-    { nome: "AV", peso: "1/3 da média do período", descricao: null },
-  ],
-  mediaMinima: 5,
-  frequenciaMinima: 75,
-  comoSeCalcula:
-    "Média do período = (Projeto + Tarefas + AV) ÷ 3\n" +
-    "Média anual = (1º + 2º + 3º) ÷ 3\n" +
-    "Média final = (média anual + recuperação) ÷ 2",
-  recuperacao: "Apenas recuperação final, no fim do ano.",
-} as const;
+export function criterioPadrao(anoLetivo: number) {
+  const media = mediaParaAprovacaoDireta(anoLetivo);
+
+  return {
+    periodos: 3,
+    nomeDoPeriodo: "Trimestre",
+    avaliacoes: [
+      { nome: "Projeto", peso: "1/3 da média do período", descricao: null },
+      { nome: "Tarefas", peso: "1/3 da média do período", descricao: null },
+      { nome: "AV", peso: "1/3 da média do período", descricao: null },
+    ],
+    mediaMinima: media,
+    frequenciaMinima: 75,
+    comoSeCalcula:
+      "Média do período = (Projeto + Tarefas + AV) ÷ 3\n" +
+      "Média anual = (1º + 2º + 3º) ÷ 3\n" +
+      `Média anual a partir de ${media.toFixed(2).replace(".", ",")}: aprovado.\n` +
+      "Abaixo disso, o aluno vai para a recuperação.",
+    recuperacao:
+      "Apenas recuperação final, no fim do ano.\n" +
+      "Média final = (média anual + recuperação) ÷ 2\n" +
+      `Aprovado com ${MEDIA_APOS_RECUPERACAO.toFixed(2).replace(".", ",")} ou mais.`,
+  };
+}

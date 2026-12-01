@@ -92,13 +92,21 @@ describe("mediaParcial", () => {
 });
 
 describe("precisaDeRecuperacao", () => {
-  it("abaixo de 5,0 vai para a recuperação final", () => {
-    expect(precisaDeRecuperacao(4.9)).toBe(true);
-    expect(precisaDeRecuperacao(5)).toBe(false);
+  it("até 2026, abaixo de 5,0 vai para a recuperação final", () => {
+    expect(precisaDeRecuperacao(4.9, 2026)).toBe(true);
+    expect(precisaDeRecuperacao(5, 2026)).toBe(false);
+  });
+
+  it("de 2027 em diante, abaixo de 6,0 vai para a recuperação", () => {
+    // O critério de 2027 subiu a aprovação direta: 5,5 deixou de passar
+    // direto e passou a fazer a final.
+    expect(precisaDeRecuperacao(5.5, 2027)).toBe(true);
+    expect(precisaDeRecuperacao(6, 2027)).toBe(false);
   });
 
   it("sem média anual não há decisão a tomar", () => {
-    expect(precisaDeRecuperacao(null)).toBe(false);
+    expect(precisaDeRecuperacao(null, 2026)).toBe(false);
+    expect(precisaDeRecuperacao(null, 2027)).toBe(false);
   });
 });
 
@@ -126,7 +134,8 @@ describe("arredondar", () => {
 });
 
 describe("situacaoDaDisciplina", () => {
-  const base = { recuperacao: null, percentualDeFrequencia: 1 };
+  // 2026 é o ano da regra antiga: aprovação direta com 5,0.
+  const base = { recuperacao: null, percentualDeFrequencia: 1, anoLetivo: 2026 };
 
   it("enquanto o ano não fecha, o aluno está cursando", () => {
     expect(
@@ -163,6 +172,7 @@ describe("situacaoDaDisciplina", () => {
         mediaAnual: 9,
         recuperacao: null,
         percentualDeFrequencia: 0.7,
+        anoLetivo: 2026,
       }),
     ).toBe("reprovado-por-falta");
   });
@@ -173,6 +183,7 @@ describe("situacaoDaDisciplina", () => {
         mediaAnual: 7,
         recuperacao: null,
         percentualDeFrequencia: 0.75,
+        anoLetivo: 2026,
       }),
     ).toBe("aprovado");
   });
@@ -185,6 +196,7 @@ describe("situacaoDaDisciplina", () => {
         mediaAnual: 7,
         recuperacao: null,
         percentualDeFrequencia: null,
+        anoLetivo: 2026,
       }),
     ).toBe("aprovado");
   });
@@ -194,6 +206,54 @@ describe("situacaoDaDisciplina", () => {
     expect(
       situacaoDaDisciplina({ ...base, mediaAnual: arredondar(4.996) }),
     ).toBe("aprovado");
+  });
+});
+
+describe("situacaoDaDisciplina, de 2027 em diante", () => {
+  /*
+    O critério de 2027 tem **dois** limites: 6,0 aprova direto, e quem
+    fica abaixo faz a recuperação, que aprova com 5,0. Aplicar 6,0 nos
+    dois pontos reprovaria quem o critério aprova.
+  */
+  const base = { recuperacao: null, percentualDeFrequencia: 1, anoLetivo: 2027 };
+
+  it("média 6,0 aprova direto", () => {
+    expect(situacaoDaDisciplina({ ...base, mediaAnual: 6 })).toBe("aprovado");
+  });
+
+  it("média 5,5 passou a ir para a recuperação", () => {
+    // Era o caso aprovado direto até 2026 — a mudança que mais aparece.
+    expect(situacaoDaDisciplina({ ...base, mediaAnual: 5.5 })).toBe(
+      "recuperacao",
+    );
+    expect(
+      situacaoDaDisciplina({ ...base, mediaAnual: 5.5, anoLetivo: 2026 }),
+    ).toBe("aprovado");
+  });
+
+  it("a recuperação continua aprovando com 5,0, e não com 6,0", () => {
+    // Média anual 4 e recuperação 6 dão final 5,0: aprovado.
+    expect(
+      situacaoDaDisciplina({ ...base, mediaAnual: 4, recuperacao: 6 }),
+    ).toBe("aprovado");
+  });
+
+  it("média final abaixo de 5,0 reprova", () => {
+    // Anual 4 e recuperação 5 dão 4,5.
+    expect(
+      situacaoDaDisciplina({ ...base, mediaAnual: 4, recuperacao: 5 }),
+    ).toBe("reprovado");
+  });
+
+  it("frequência manda antes da média, como nos outros anos", () => {
+    expect(
+      situacaoDaDisciplina({
+        mediaAnual: 9,
+        recuperacao: null,
+        percentualDeFrequencia: 0.7,
+        anoLetivo: 2027,
+      }),
+    ).toBe("reprovado-por-falta");
   });
 });
 
@@ -229,7 +289,7 @@ describe("situacaoDoAno", () => {
 
 describe("calcularDependencia", () => {
   it("total é P1 + P2 e a média é a metade", () => {
-    expect(calcularDependencia({ p1: 6, p2: 8, recuperacao: null })).toEqual({
+    expect(calcularDependencia({ p1: 6, p2: 8, recuperacao: null }, 2026)).toEqual({
       total: 14,
       media: 7,
       situacao: "aprovado",
@@ -237,7 +297,7 @@ describe("calcularDependencia", () => {
   });
 
   it("fica em curso enquanto faltar prova", () => {
-    expect(calcularDependencia({ p1: 6, p2: null, recuperacao: null })).toEqual({
+    expect(calcularDependencia({ p1: 6, p2: null, recuperacao: null }, 2026)).toEqual({
       total: null,
       media: null,
       situacao: "cursando",
@@ -246,8 +306,16 @@ describe("calcularDependencia", () => {
 
   it("média baixa vai para recuperação", () => {
     expect(
-      calcularDependencia({ p1: 4, p2: 4, recuperacao: null }).situacao,
+      calcularDependencia({ p1: 4, p2: 4, recuperacao: null }, 2026).situacao,
     ).toBe("recuperacao");
+  });
+
+  it("vale pelo ano em que é cursada, não pelo de origem", () => {
+    // Média 5,5 na dependência: aprovada em 2026, recuperação em 2027.
+    const notas = { p1: 5, p2: 6, recuperacao: null };
+
+    expect(calcularDependencia(notas, 2026).situacao).toBe("aprovado");
+    expect(calcularDependencia(notas, 2027).situacao).toBe("recuperacao");
   });
 });
 
@@ -261,6 +329,7 @@ describe("calcularLinha", () => {
       },
       null,
       1,
+      2026,
     );
 
     expect(linha.mediasPorTrimestre).toEqual({ "1": 6, "2": 7, "3": 8 });
@@ -270,7 +339,7 @@ describe("calcularLinha", () => {
   });
 
   it("deixa a média anual em branco com o ano em andamento", () => {
-    const linha = calcularLinha({ "1": avaliacoes(6, 6, 6) }, null, 1);
+    const linha = calcularLinha({ "1": avaliacoes(6, 6, 6) }, null, 1, 2026);
 
     expect(linha.mediasPorTrimestre).toEqual({ "1": 6, "2": null, "3": null });
     expect(linha.mediaAnual).toBeNull();
@@ -286,10 +355,25 @@ describe("calcularLinha", () => {
       },
       8,
       1,
+      2026,
     );
 
     expect(linha.mediaAnual).toBe(4);
     expect(linha.mediaFinal).toBe(6);
     expect(linha.situacao).toBe("aprovado");
+  });
+
+  it("em 2027 a linha fecha pela média 6,0", () => {
+    const trimestres = {
+      "1": avaliacoes(5, 5, 5),
+      "2": avaliacoes(6, 6, 6),
+      "3": avaliacoes(5, 5, 5),
+    };
+
+    // Média anual 5,33: aprovada em 2026, recuperação em 2027.
+    expect(calcularLinha(trimestres, null, 1, 2026).situacao).toBe("aprovado");
+    expect(calcularLinha(trimestres, null, 1, 2027).situacao).toBe(
+      "recuperacao",
+    );
   });
 });

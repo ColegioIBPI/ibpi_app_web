@@ -1,3 +1,7 @@
+import {
+  MEDIA_APOS_RECUPERACAO,
+  mediaParaAprovacaoDireta,
+} from "@/core/escola/aprovacao";
 import { FREQUENCIA_MINIMA } from "@/core/escola/frequencia";
 import type {
   AvaliacoesDoTrimestre,
@@ -15,13 +19,25 @@ import type {
  *
  *   média do trimestre = (Projeto + Tarefas + AV) ÷ 3
  *   média anual        = média dos três trimestres
- *   aprovado           = média ≥ 5,0 **e** frequência ≥ 75%
- *   recuperação        = só no fim do ano, para média anual < 5,0
+ *   aprovado           = média ≥ mínima do ano **e** frequência ≥ 75%
+ *   recuperação        = só no fim do ano, para média anual abaixo dela
  *   média final        = (média anual + recuperação) ÷ 2
+ *
+ * A média que aprova **depende do ano letivo**: o critério de 2027 subiu a
+ * aprovação direta para 6,0. Ver `mediaParaAprovacaoDireta`.
  */
 
-/** Média mínima para aprovação. */
-export const MEDIA_MINIMA = 5;
+/*
+  As médias moram em `core/escola/aprovacao.ts`, ao lado da frequência
+  mínima: o cadastro de critérios precisa delas para a tela nascer com o
+  que o sistema de fato aplica, e `core/modelo` não pode importar de uma
+  feature. Re-exportadas aqui porque é daqui que o boletim as usa.
+*/
+export {
+  ANO_DA_MEDIA_SEIS,
+  MEDIA_APOS_RECUPERACAO,
+  mediaParaAprovacaoDireta,
+} from "@/core/escola/aprovacao";
 
 /**
  * Casas decimais do boletim.
@@ -110,8 +126,11 @@ export function mediaParcial(
 }
 
 /** A média anual manda o aluno para a recuperação final? */
-export function precisaDeRecuperacao(media: number | null): boolean {
-  return media !== null && media < MEDIA_MINIMA;
+export function precisaDeRecuperacao(
+  media: number | null,
+  anoLetivo: number,
+): boolean {
+  return media !== null && media < mediaParaAprovacaoDireta(anoLetivo);
 }
 
 /**
@@ -136,6 +155,8 @@ export interface EntradaDeSituacao {
   recuperacao: number | null;
   /** Frequência geral do aluno no ano, de 0 a 1. */
   percentualDeFrequencia: number | null;
+  /** Decide qual média aprova: 5,0 até 2026, 6,0 de 2027 em diante. */
+  anoLetivo: number;
 }
 
 /**
@@ -154,6 +175,7 @@ export function situacaoDaDisciplina({
   mediaAnual: anual,
   recuperacao,
   percentualDeFrequencia,
+  anoLetivo,
 }: EntradaDeSituacao): SituacaoFinal {
   if (anual === null) return "cursando";
 
@@ -164,16 +186,23 @@ export function situacaoDaDisciplina({
     return "reprovado-por-falta";
   }
 
-  if (anual >= MEDIA_MINIMA) return "aprovado";
+  if (anual >= mediaParaAprovacaoDireta(anoLetivo)) return "aprovado";
 
-  // Média abaixo de 5,0 e recuperação ainda não lançada: o aluno está em
-  // recuperação, não reprovado. A diferença importa — é o que a secretaria
-  // usa para convocar as provas finais.
+  // Média abaixo da mínima e recuperação ainda não lançada: o aluno está
+  // em recuperação, não reprovado. A diferença importa — é o que a
+  // secretaria usa para convocar as provas finais.
   if (recuperacao === null) return "recuperacao";
 
   const final = mediaFinal(anual, recuperacao);
 
-  return final !== null && final >= MEDIA_MINIMA ? "aprovado" : "reprovado";
+  /*
+    Aqui o limite é o da recuperação (5,0), e não o da aprovação direta.
+    Usar 6,0 nos dois pontos reprovaria quem o critério aprova: a
+    recuperação existe justamente para quem ficou abaixo de 6,0.
+  */
+  return final !== null && final >= MEDIA_APOS_RECUPERACAO
+    ? "aprovado"
+    : "reprovado";
 }
 
 /**
@@ -202,6 +231,13 @@ export function situacaoDoAno(
  */
 export function calcularDependencia(
   dependencia: Pick<Dependencia, "p1" | "p2" | "recuperacao">,
+  /**
+   * O ano em que a dependência é **cursada**, e não o de origem da
+   * disciplina: as provas são feitas agora, sob o critério de agora. É a
+   * mesma lógica de quem repete o ano e passa a ser avaliado pela regra
+   * vigente, não pela do ano em que ficou para trás.
+   */
+  anoLetivo: number,
 ): Pick<Dependencia, "total" | "media" | "situacao"> {
   const { p1, p2, recuperacao } = dependencia;
 
@@ -221,6 +257,7 @@ export function calcularDependencia(
       // A dependência é de um ano já encerrado; a frequência daquele ano não
       // é reavaliada aqui.
       percentualDeFrequencia: null,
+      anoLetivo,
     }),
   };
 }
@@ -239,6 +276,7 @@ export function calcularLinha(
   trimestres: Readonly<Record<string, AvaliacoesDoTrimestre>>,
   recuperacao: number | null,
   percentualDeFrequencia: number | null,
+  anoLetivo: number,
 ): LinhaCalculada {
   const mediasPorTrimestre: Record<string, number | null> = {};
 
@@ -259,6 +297,7 @@ export function calcularLinha(
       mediaAnual: anual,
       recuperacao,
       percentualDeFrequencia,
+      anoLetivo,
     }),
   };
 }

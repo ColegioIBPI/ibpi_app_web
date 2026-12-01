@@ -14,10 +14,29 @@ no banco, e tem teste para cada caso.
 | Períodos                 | **3 trimestres**                             |
 | Avaliações por trimestre | **Projeto**, **Tarefas**, **AV**             |
 | Escala                   | 0 a 10, com **duas** casas decimais          |
-| Média mínima             | **5,0**                                      |
+| Média que aprova direto  | **5,0** até 2026 · **6,0** de 2027 em diante |
+| Média após a recuperação | **5,0**, em todos os anos                    |
 | Frequência mínima        | **75%** (mais de 25% de faltas reprova)      |
 | Recuperação              | apenas **final**, no fim do ano              |
 | Abrangência              | mesma regra para EF, EM, EJA e Cursos Livres |
+
+### A média que aprova mudou em 2027
+
+O critério de 2027 subiu a aprovação direta de 5,0 para **6,0**: quem ficar
+abaixo disso faz a recuperação final. O que **não** mudou foi quem passa na
+recuperação — continua 5,0, e aplicar 6,0 nos dois pontos reprovaria
+justamente quem a recuperação existe para salvar.
+
+A regra é **por ano letivo**, e não uma troca de constante. 2026 foi fechado
+com 5,0: aplicar 6,0 para trás reprovaria, hoje, aluno que o colégio já
+declarou aprovado em documento assinado. O efeito prático da virada é a faixa
+entre 5,00 e 5,99 — aprovada direto até 2026, convocada para a final a partir
+de 2027.
+
+Os dois números vivem em [`core/escola/aprovacao.ts`](../src/core/escola/aprovacao.ts),
+ao lado da frequência mínima, e são lidos tanto pelo cálculo do boletim
+quanto pelo cadastro de critérios — para a tela sugerir o que o sistema de
+fato aplica.
 
 ---
 
@@ -171,6 +190,10 @@ assina pararia de olhar para ela no dia em que tivesse conteúdo.
 média do trimestre = (Projeto + Tarefas + AV) ÷ 3
 média anual        = (média do 1º + média do 2º + média do 3º) ÷ 3
 média final        = (média anual + recuperação) ÷ 2
+
+aprovado direto    = média anual ≥ 5,0 (até 2026) ou ≥ 6,0 (de 2027)
+recuperação        = média anual abaixo desse limite
+aprovado na final  = média final ≥ 5,0 (em qualquer ano)
 ```
 
 Para dependência e reclassificação o boletim usa cálculo próprio:
@@ -253,8 +276,8 @@ boletim do colégio.
 
 ### "Em recuperação" não é "reprovado"
 
-Média anual abaixo de 5,0 **sem recuperação lançada** devolve `recuperacao`, e
-não `reprovado`. A diferença importa: é a lista que a secretaria usa para
+Média anual abaixo do limite do ano (5,0 até 2026, 6,0 de 2027) **sem
+recuperação lançada** devolve `recuperacao`, e não `reprovado`. A diferença importa: é a lista que a secretaria usa para
 convocar as provas finais.
 
 Só depois de lançada a nota da recuperação é que a situação vira `aprovado`

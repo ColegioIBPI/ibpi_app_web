@@ -69,6 +69,14 @@ export interface EntradaDoBoletim {
   /** Frequência geral do aluno no ano, de 0 a 1. */
   percentualDeFrequencia: number | null;
   /**
+   * O ano do boletim.
+   *
+   * Decide a média que aprova — 5,0 até 2026, 6,0 de 2027 —, e por isso
+   * vem de fora em vez de sair das notas: um boletim sem nota nenhuma
+   * ainda precisa saber sob que regra está sendo montado.
+   */
+  anoLetivo: number;
+  /**
    * Disciplinas da grade da turma, mesmo as que ainda não têm nota.
    *
    * O boletim impresso lista a grade inteira: Educação Física aparece lá com
@@ -83,18 +91,20 @@ export function montarBoletim({
   recuperacoes,
   dependencias,
   percentualDeFrequencia,
+  anoLetivo,
   grade,
 }: EntradaDoBoletim): BoletimMontado {
   const disciplinas = montarLinhas(
     notas,
     recuperacoes,
     percentualDeFrequencia,
+    anoLetivo,
     grade,
   );
 
   const calculadas = dependencias.map((dependencia) => ({
     ...dependencia,
-    ...calcularDependencia(dependencia),
+    ...calcularDependencia(dependencia, anoLetivo),
   }));
 
   return {
@@ -112,6 +122,8 @@ export function montarLinhas(
   notas: readonly Nota[],
   recuperacoes: Readonly<Record<string, number | null>>,
   percentualDeFrequencia: number | null,
+  /** Decide a média que aprova: 5,0 até 2026, 6,0 de 2027 em diante. */
+  anoLetivo: number,
   grade: readonly DisciplinaDaGrade[] = [],
 ): LinhaDoBoletim[] {
   const porDisciplina = new Map<
@@ -156,6 +168,7 @@ export function montarLinhas(
         dados.trimestres,
         recuperacao,
         percentualDeFrequencia,
+        anoLetivo,
       );
 
       return {

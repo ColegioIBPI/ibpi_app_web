@@ -215,6 +215,7 @@ export async function ataDeResultadoFinal(
       recuperacoes: boletim?.recuperacoes ?? {},
       dependencias: boletim?.dependencias ?? [],
       percentualDeFrequencia,
+      anoLetivo,
       grade,
     });
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-  CRITERIO_PADRAO,
+  criterioPadrao,
   type CriterioComId,
   type CursoComId,
 } from "@/core/modelo";
@@ -40,7 +40,7 @@ function linhasDe(
  * O critério de avaliação do ano.
  *
  * O formulário nasce preenchido com o que o sistema **de fato calcula**
- * (`CRITERIO_PADRAO`, tirado de `docs/avaliacao.md`). Começar em branco
+ * (`criterioPadrao`, tirado de `docs/avaliacao.md`). Começar em branco
  * convidaria a publicar um critério que contradiz a conta por distração de
  * quem digitou — e a família leria uma regra que o boletim não segue.
  */
@@ -55,28 +55,35 @@ export function FormularioDeCriterio({
 }) {
   const router = useRouter();
 
+  /*
+    O padrão é o do **ano da tela**: a aprovação direta subiu para 6,0 em
+    2027, e um padrão fixo faria a tela sugerir 5,0 para um ano em que o
+    boletim aplica 6,0.
+  */
+  const padrao = criterioPadrao(criterio?.anoLetivo ?? anoLetivo);
+
   const [ano, setAno] = useState(String(criterio?.anoLetivo ?? anoLetivo));
   const [cursoCodigo, setCursoCodigo] = useState(criterio?.cursoCodigo ?? "");
   const [periodos, setPeriodos] = useState(
-    String(criterio?.periodos ?? CRITERIO_PADRAO.periodos),
+    String(criterio?.periodos ?? padrao.periodos),
   );
   const [nomeDoPeriodo, setNomeDoPeriodo] = useState(
-    criterio?.nomeDoPeriodo ?? CRITERIO_PADRAO.nomeDoPeriodo,
+    criterio?.nomeDoPeriodo ?? padrao.nomeDoPeriodo,
   );
   const [avaliacoes, setAvaliacoes] = useState<LinhaDeAvaliacao[]>(
-    linhasDe(criterio?.avaliacoes ?? CRITERIO_PADRAO.avaliacoes),
+    linhasDe(criterio?.avaliacoes ?? padrao.avaliacoes),
   );
   const [mediaMinima, setMediaMinima] = useState(
-    String(criterio?.mediaMinima ?? CRITERIO_PADRAO.mediaMinima),
+    String(criterio?.mediaMinima ?? padrao.mediaMinima),
   );
   const [frequenciaMinima, setFrequenciaMinima] = useState(
-    String(criterio?.frequenciaMinima ?? CRITERIO_PADRAO.frequenciaMinima),
+    String(criterio?.frequenciaMinima ?? padrao.frequenciaMinima),
   );
   const [comoSeCalcula, setComoSeCalcula] = useState(
-    criterio?.comoSeCalcula ?? CRITERIO_PADRAO.comoSeCalcula,
+    criterio?.comoSeCalcula ?? padrao.comoSeCalcula,
   );
   const [recuperacao, setRecuperacao] = useState(
-    criterio?.recuperacao ?? CRITERIO_PADRAO.recuperacao,
+    criterio?.recuperacao ?? padrao.recuperacao,
   );
   const [observacoes, setObservacoes] = useState(criterio?.observacoes ?? "");
   const [publicado, setPublicado] = useState(criterio?.publicado ?? false);

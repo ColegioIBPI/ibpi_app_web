@@ -231,6 +231,7 @@ export async function boletimDoAluno(
       recuperacoes: documento?.recuperacoes ?? {},
       dependencias: documento?.dependencias ?? [],
       percentualDeFrequencia: percentual,
+      anoLetivo,
       grade,
     }),
   };
