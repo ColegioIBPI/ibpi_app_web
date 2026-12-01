@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { regimeDoCurso } from "@/core/escola/regime";
 import { GradeDeNotas } from "@/features/notas/components/grade-de-notas";
 import type { LinhaDeLancamento } from "@/features/notas/domain/lancamento";
 
@@ -37,6 +38,7 @@ function montar(
   linhas: LinhaDeLancamento[],
   faltasDoDiario: Record<string, number> = {},
   anoLetivo = 2026,
+  curso: string | null = "medio",
 ) {
   return render(
     <GradeDeNotas
@@ -44,7 +46,7 @@ function montar(
       trimestre={2}
       linhas={linhas}
       faltasDoDiario={faltasDoDiario}
-      anoLetivo={anoLetivo}
+      regime={regimeDoCurso(curso, anoLetivo)}
     />,
   );
 }
@@ -73,6 +75,22 @@ describe("GradeDeNotas", () => {
 
     expect(screen.getByLabelText("PL de Bruno Lima")).toBeInTheDocument();
     expect(screen.queryByLabelText("Tarefas de Bruno Lima")).toBeNull();
+  });
+
+  it("no EJA, a grade tem uma coluna só e a média é a própria nota", async () => {
+    /*
+      O EJA tem 2 bimestres de 1 avaliação. Com as três colunas do
+      regular, o professor via dois campos que não tem o que preencher —
+      e, enquanto não os preenchesse, a média nunca aparecia.
+    */
+    montar([linha("26007", "Bruno Lima")], {}, 2027, "eja-medio");
+
+    expect(screen.queryByLabelText("Projeto de Bruno Lima")).toBeNull();
+    expect(screen.queryByLabelText("PL de Bruno Lima")).toBeNull();
+
+    await userEvent.type(screen.getByLabelText("AV de Bruno Lima"), "8");
+
+    expect(within(linhaDe("Bruno Lima")).getByText("8,00")).toBeInTheDocument();
   });
 
   it("mostra a média enquanto o professor digita", async () => {

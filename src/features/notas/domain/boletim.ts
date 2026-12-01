@@ -1,3 +1,4 @@
+import type { RegimeDeAvaliacao } from "@/core/escola/regime";
 import type {
   AvaliacoesDoTrimestre,
   Dependencia,
@@ -69,13 +70,14 @@ export interface EntradaDoBoletim {
   /** Frequência geral do aluno no ano, de 0 a 1. */
   percentualDeFrequencia: number | null;
   /**
-   * O ano do boletim.
+   * O regime do aluno: quantos períodos, quais avaliações, que médias
+   * aprovam.
    *
-   * Decide a média que aprova — 5,0 até 2026, 6,0 de 2027 —, e por isso
-   * vem de fora em vez de sair das notas: um boletim sem nota nenhuma
-   * ainda precisa saber sob que regra está sendo montado.
+   * Vem de fora em vez de sair das notas: um boletim sem nota nenhuma
+   * ainda precisa saber sob que regra está sendo montado — e é
+   * exatamente o caso do EJA, cujas turmas existem sem nota nenhuma.
    */
-  anoLetivo: number;
+  regime: RegimeDeAvaliacao;
   /**
    * Disciplinas da grade da turma, mesmo as que ainda não têm nota.
    *
@@ -91,20 +93,20 @@ export function montarBoletim({
   recuperacoes,
   dependencias,
   percentualDeFrequencia,
-  anoLetivo,
+  regime,
   grade,
 }: EntradaDoBoletim): BoletimMontado {
   const disciplinas = montarLinhas(
     notas,
     recuperacoes,
     percentualDeFrequencia,
-    anoLetivo,
+    regime,
     grade,
   );
 
   const calculadas = dependencias.map((dependencia) => ({
     ...dependencia,
-    ...calcularDependencia(dependencia, anoLetivo),
+    ...calcularDependencia(dependencia, regime),
   }));
 
   return {
@@ -122,8 +124,8 @@ export function montarLinhas(
   notas: readonly Nota[],
   recuperacoes: Readonly<Record<string, number | null>>,
   percentualDeFrequencia: number | null,
-  /** Decide a média que aprova: 5,0 até 2026, 6,0 de 2027 em diante. */
-  anoLetivo: number,
+  /** Quantos períodos, quais avaliações e as médias que aprovam. */
+  regime: RegimeDeAvaliacao,
   grade: readonly DisciplinaDaGrade[] = [],
 ): LinhaDoBoletim[] {
   const porDisciplina = new Map<
@@ -168,7 +170,7 @@ export function montarLinhas(
         dados.trimestres,
         recuperacao,
         percentualDeFrequencia,
-        anoLetivo,
+        regime,
       );
 
       return {
@@ -211,11 +213,14 @@ export function disciplinasEmRecuperacao(
   return disciplinas.filter((linha) => linha.situacao === "recuperacao");
 }
 
-/** Trimestres com alguma nota lançada, para a tela saber o que já existe. */
-export function trimestresLancados(notas: readonly Nota[]): Trimestre[] {
+/** Períodos com alguma nota lançada, para a tela saber o que já existe. */
+export function trimestresLancados(
+  notas: readonly Nota[],
+  regime: RegimeDeAvaliacao,
+): Trimestre[] {
   const presentes = new Set(notas.map((nota) => nota.trimestre));
 
-  return ([1, 2, 3] as Trimestre[]).filter((t) => presentes.has(t));
+  return regime.periodos.filter((t) => presentes.has(t));
 }
 
 /**
@@ -243,19 +248,29 @@ export function mediaDoBilingue(
   return arredondar(soma / notas.length);
 }
 
-/** As três médias trimestrais do Projeto Bilíngue, e a anual. */
+/**
+ * As médias do Projeto Bilíngue por período, e a de fechamento.
+ *
+ * Segue o regime como as outras linhas. Na prática o Bilíngue é do
+ * regular, mas deixá-lo com `[1, 2, 3]` à mão faria a única linha do
+ * boletim que não acompanha o aluno.
+ */
 export function linhaDoBilingue(
   projeto: ProjetoBilingue | null | undefined,
+  regime: RegimeDeAvaliacao,
 ): Pick<LinhaDoBoletim, "mediasPorTrimestre" | "mediaAnual" | "mediaParcial"> {
   const mediasPorTrimestre: Record<string, number | null> = {};
 
-  for (const trimestre of ["1", "2", "3"]) {
-    mediasPorTrimestre[trimestre] = mediaDoBilingue(projeto, trimestre);
+  for (const periodo of regime.periodos) {
+    mediasPorTrimestre[String(periodo)] = mediaDoBilingue(
+      projeto,
+      String(periodo),
+    );
   }
 
   return {
     mediasPorTrimestre,
-    mediaAnual: mediaAnual(mediasPorTrimestre),
-    mediaParcial: mediaParcial(mediasPorTrimestre),
+    mediaAnual: mediaAnual(mediasPorTrimestre, regime),
+    mediaParcial: mediaParcial(mediasPorTrimestre, regime),
   };
 }

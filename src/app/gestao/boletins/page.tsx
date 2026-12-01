@@ -94,6 +94,7 @@ export default async function BoletinsPage({
               matricula: aluno.matricula,
               nome: aluno.nome,
               turmaCodigo: aluno.turmaCodigo ?? null,
+              cursoCodigo: aluno.segmento ?? null,
               liberacoes: liberacoesPorMatricula.get(aluno.matricula) ?? {},
             }))}
           />

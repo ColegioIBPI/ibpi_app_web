@@ -31,6 +31,7 @@ function montar(props: Partial<Parameters<typeof Boletim>[0]> = {}) {
       nome="Alice Vianna Fernandes Bezerra Giesteira"
       matricula="26007"
       segmentoRotulo="Ensino Médio"
+      cursoCodigo="medio"
       serie="1"
       turmaCodigo="EM1A"
       anoLetivo={2026}

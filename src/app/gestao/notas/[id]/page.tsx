@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { exigirPermissao } from "@/core/auth/guards";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { trimestreDaQuery } from "@/core/lib/ano-letivo";
 import { Card } from "@/core/ui/card";
 import { SeletorDeTrimestre } from "@/core/ui/seletor-de-trimestre";
@@ -49,11 +50,19 @@ export default async function LancamentoDeNotasPage({
     .doc(alocacao.turmaId)
     .get();
 
+  const cursoCodigo = turmaDoc.exists
+    ? ((turmaDoc.data() as Turma).segmento ?? null)
+    : null;
+
   const criterio = await criterioPublicado(
     alocacao.anoLetivo,
-    turmaDoc.exists ? ((turmaDoc.data() as Turma).segmento ?? null) : null,
+    cursoCodigo,
     false,
   );
+
+  // O regime decide quantas colunas a grade tem: três no regular, uma só
+  // no EJA, onde a nota do bimestre é a própria Avaliação.
+  const regime = regimeDoCurso(cursoCodigo, alocacao.anoLetivo);
 
   // Quem ainda não tem lançamento começa com as faltas contadas no diário —
   // o professor confere em vez de recontar.
@@ -110,7 +119,7 @@ export default async function LancamentoDeNotasPage({
             trimestre={trimestre}
             linhas={linhas}
             faltasDoDiario={faltasDoDiario}
-            anoLetivo={alocacao.anoLetivo}
+            regime={regime}
           />
         )}
       </Card>

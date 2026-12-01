@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SessionUser } from "@/core/auth/session";
 import { contar, percentualDePresenca } from "@/core/escola/frequencia";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { montarPlanilha, type Coluna } from "@/core/exportacao/planilha";
 import { getAdminDb } from "@/core/firebase/admin";
 import {
@@ -198,6 +199,8 @@ export async function ataDeResultadoFinal(
       }),
   );
 
+  const regime = regimeDoCurso(turma?.segmento ?? null, anoLetivo);
+
   const linhas: LinhaDoResultado[] = alunos.map((aluno, indice) => {
     const boletim = boletinsPorAluno.get(aluno.matricula) ?? null;
     const manual = manuaisPorAluno.get(aluno.matricula) ?? null;
@@ -215,7 +218,13 @@ export async function ataDeResultadoFinal(
       recuperacoes: boletim?.recuperacoes ?? {},
       dependencias: boletim?.dependencias ?? [],
       percentualDeFrequencia,
-      anoLetivo,
+      /*
+        O regime sai do curso da **turma**, e não do cadastro de cada
+        aluno: a ata é um documento da turma, com colunas iguais para
+        todas as linhas. Um aluno cujo cadastro diverge da turma não pode
+        sair com outro número de períodos no meio da planilha.
+      */
+      regime,
       grade,
     });
 

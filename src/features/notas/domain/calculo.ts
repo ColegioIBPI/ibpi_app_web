@@ -1,13 +1,9 @@
-import {
-  MEDIA_APOS_RECUPERACAO,
-  mediaParaAprovacaoDireta,
-} from "@/core/escola/aprovacao";
 import { FREQUENCIA_MINIMA } from "@/core/escola/frequencia";
+import type { RegimeDeAvaliacao } from "@/core/escola/regime";
 import type {
   AvaliacoesDoTrimestre,
   Dependencia,
   SituacaoFinal,
-  Trimestre,
 } from "@/core/modelo";
 
 /**
@@ -28,16 +24,18 @@ import type {
  */
 
 /*
-  As médias moram em `core/escola/aprovacao.ts`, ao lado da frequência
-  mínima: o cadastro de critérios precisa delas para a tela nascer com o
-  que o sistema de fato aplica, e `core/modelo` não pode importar de uma
-  feature. Re-exportadas aqui porque é daqui que o boletim as usa.
+  As médias e o regime moram em `core/escola/`: o cadastro de critérios
+  precisa deles para a tela nascer com o que o sistema de fato aplica, e
+  `core/modelo` não pode importar de uma feature. Re-exportados aqui
+  porque é daqui que o boletim os usa.
 */
 export {
   ANO_DA_MEDIA_SEIS,
   MEDIA_APOS_RECUPERACAO,
   mediaParaAprovacaoDireta,
 } from "@/core/escola/aprovacao";
+export { regimeDoCurso, regimePadrao } from "@/core/escola/regime";
+export type { RegimeDeAvaliacao } from "@/core/escola/regime";
 
 /**
  * Casas decimais do boletim.
@@ -62,19 +60,23 @@ export function arredondar(valor: number): number {
 }
 
 /**
- * Média do trimestre.
+ * Média de um período, pelas avaliações do regime.
  *
- * `null` enquanto faltar qualquer uma das três avaliações. Dividir por 3 com
- * uma nota ausente trataria o que não foi lançado como zero, e um aluno com
- * Projeto 10 e Tarefas 10 apareceria com média 6,7 antes da AV — número que
+ * `null` enquanto faltar **qualquer** uma delas. Dividir pelo total com uma
+ * nota ausente trataria o que não foi lançado como zero, e um aluno com
+ * Projeto 10 e PL 10 apareceria com média 6,7 antes da AV — número que
  * assusta a família e não significa nada.
+ *
+ * No EJA o regime tem uma avaliação só, e a média do bimestre é essa nota.
+ * Cai na mesma conta: soma de uma parcela dividida por um.
  */
-export function mediaDoTrimestre(
+export function mediaDoPeriodo(
   avaliacoes: AvaliacoesDoTrimestre | undefined,
+  regime: RegimeDeAvaliacao,
 ): number | null {
   if (!avaliacoes) return null;
 
-  const notas = [avaliacoes.projeto, avaliacoes.tarefas, avaliacoes.av];
+  const notas = regime.avaliacoes.map((campo) => avaliacoes[campo]);
   if (notas.some((nota) => nota === null || nota === undefined)) return null;
 
   const soma = notas.reduce<number>((total, nota) => total + (nota ?? 0), 0);
@@ -83,16 +85,22 @@ export function mediaDoTrimestre(
 }
 
 /**
- * Média anual: média dos três trimestres.
+ * Média de fechamento: a média dos períodos do regime.
  *
- * `null` enquanto algum trimestre estiver incompleto — pelo mesmo motivo da
- * média do trimestre. O boletim mostra os trimestres fechados e deixa a
- * média anual em branco até o ano terminar.
+ * Três trimestres no regular, dois bimestres no EJA — onde o colégio a
+ * chama de **semestral**, embora a conta seja a mesma.
+ *
+ * `null` enquanto algum período estiver incompleto, pelo mesmo motivo da
+ * média do período. O boletim mostra os períodos fechados e deixa esta em
+ * branco até o ano terminar.
  */
 export function mediaAnual(
   mediasPorTrimestre: Readonly<Record<string, number | null>>,
+  regime: RegimeDeAvaliacao,
 ): number | null {
-  const medias = [1, 2, 3].map((t) => mediasPorTrimestre[String(t)] ?? null);
+  const medias = regime.periodos.map(
+    (t) => mediasPorTrimestre[String(t)] ?? null,
+  );
   if (medias.some((media) => media === null)) return null;
 
   const soma = medias.reduce<number>((total, media) => total + (media ?? 0), 0);
@@ -107,14 +115,15 @@ export function mediaAnual(
  * ano — com só o 1º trimestre lançado, lá aparece a média dele. Serve para
  * a família acompanhar; **não decide nada**.
  *
- * Quem decide aprovação é `mediaAnual`, que só existe com os três
- * trimestres fechados. Separar as duas evita o pior engano possível aqui:
+ * Quem decide aprovação é `mediaAnual`, que só existe com todos os
+ * períodos do regime fechados. Separar as duas evita o pior engano possível aqui:
  * marcar um aluno como reprovado em março.
  */
 export function mediaParcial(
   mediasPorTrimestre: Readonly<Record<string, number | null>>,
+  regime: RegimeDeAvaliacao,
 ): number | null {
-  const fechadas = [1, 2, 3]
+  const fechadas = regime.periodos
     .map((t) => mediasPorTrimestre[String(t)] ?? null)
     .filter((media): media is number => media !== null);
 
@@ -128,9 +137,9 @@ export function mediaParcial(
 /** A média anual manda o aluno para a recuperação final? */
 export function precisaDeRecuperacao(
   media: number | null,
-  anoLetivo: number,
+  regime: RegimeDeAvaliacao,
 ): boolean {
-  return media !== null && media < mediaParaAprovacaoDireta(anoLetivo);
+  return media !== null && media < regime.mediaParaAprovar;
 }
 
 /**
@@ -155,8 +164,8 @@ export interface EntradaDeSituacao {
   recuperacao: number | null;
   /** Frequência geral do aluno no ano, de 0 a 1. */
   percentualDeFrequencia: number | null;
-  /** Decide qual média aprova: 5,0 até 2026, 6,0 de 2027 em diante. */
-  anoLetivo: number;
+  /** Decide as médias que aprovam e quantos períodos o ano tem. */
+  regime: RegimeDeAvaliacao;
 }
 
 /**
@@ -175,7 +184,7 @@ export function situacaoDaDisciplina({
   mediaAnual: anual,
   recuperacao,
   percentualDeFrequencia,
-  anoLetivo,
+  regime,
 }: EntradaDeSituacao): SituacaoFinal {
   if (anual === null) return "cursando";
 
@@ -186,7 +195,7 @@ export function situacaoDaDisciplina({
     return "reprovado-por-falta";
   }
 
-  if (anual >= mediaParaAprovacaoDireta(anoLetivo)) return "aprovado";
+  if (anual >= regime.mediaParaAprovar) return "aprovado";
 
   // Média abaixo da mínima e recuperação ainda não lançada: o aluno está
   // em recuperação, não reprovado. A diferença importa — é o que a
@@ -200,7 +209,7 @@ export function situacaoDaDisciplina({
     Usar 6,0 nos dois pontos reprovaria quem o critério aprova: a
     recuperação existe justamente para quem ficou abaixo de 6,0.
   */
-  return final !== null && final >= MEDIA_APOS_RECUPERACAO
+  return final !== null && final >= regime.mediaAposRecuperacao
     ? "aprovado"
     : "reprovado";
 }
@@ -237,7 +246,7 @@ export function calcularDependencia(
    * mesma lógica de quem repete o ano e passa a ser avaliado pela regra
    * vigente, não pela do ano em que ficou para trás.
    */
-  anoLetivo: number,
+  regime: RegimeDeAvaliacao,
 ): Pick<Dependencia, "total" | "media" | "situacao"> {
   const { p1, p2, recuperacao } = dependencia;
 
@@ -257,7 +266,7 @@ export function calcularDependencia(
       // A dependência é de um ano já encerrado; a frequência daquele ano não
       // é reavaliada aqui.
       percentualDeFrequencia: null,
-      anoLetivo,
+      regime,
     }),
   };
 }
@@ -276,28 +285,29 @@ export function calcularLinha(
   trimestres: Readonly<Record<string, AvaliacoesDoTrimestre>>,
   recuperacao: number | null,
   percentualDeFrequencia: number | null,
-  anoLetivo: number,
+  regime: RegimeDeAvaliacao,
 ): LinhaCalculada {
   const mediasPorTrimestre: Record<string, number | null> = {};
 
-  for (const trimestre of [1, 2, 3] as Trimestre[]) {
-    mediasPorTrimestre[String(trimestre)] = mediaDoTrimestre(
-      trimestres[String(trimestre)],
+  for (const periodo of regime.periodos) {
+    mediasPorTrimestre[String(periodo)] = mediaDoPeriodo(
+      trimestres[String(periodo)],
+      regime,
     );
   }
 
-  const anual = mediaAnual(mediasPorTrimestre);
+  const anual = mediaAnual(mediasPorTrimestre, regime);
 
   return {
     mediasPorTrimestre,
     mediaAnual: anual,
-    mediaParcial: mediaParcial(mediasPorTrimestre),
+    mediaParcial: mediaParcial(mediasPorTrimestre, regime),
     mediaFinal: mediaFinal(anual, recuperacao),
     situacao: situacaoDaDisciplina({
       mediaAnual: anual,
       recuperacao,
       percentualDeFrequencia,
-      anoLetivo,
+      regime,
     }),
   };
 }

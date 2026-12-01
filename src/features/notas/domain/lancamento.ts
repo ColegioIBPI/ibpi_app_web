@@ -1,4 +1,5 @@
 import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
+import type { RegimeDeAvaliacao } from "@/core/escola/regime";
 import type { AvaliacoesDoTrimestre, Nota, Trimestre } from "@/core/modelo";
 
 /**
@@ -133,11 +134,11 @@ export interface ResultadoDaValidacao {
 export function validarLancamento(
   linhas: readonly LinhaDeLancamento[],
   /** Só para a mensagem de erro nomear a avaliação como a tela a chama. */
-  anoLetivo: number,
+  regime: RegimeDeAvaliacao,
 ): ResultadoDaValidacao {
   const validadas: LinhaValidada[] = [];
   const erros: Record<string, string> = {};
-  const rotulos = rotulosDeAvaliacao(anoLetivo);
+  const rotulos = regime.rotulos;
 
   for (const linha of linhas) {
     const avaliacoes: Record<string, number | null> = {};

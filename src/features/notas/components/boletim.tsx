@@ -1,5 +1,10 @@
 import Image from "next/image";
 
+import {
+  regimeDoCurso,
+  type CampoDeAvaliacao,
+  type RegimeDeAvaliacao,
+} from "@/core/escola/regime";
 import { formatDate, formatGrade } from "@/core/lib/format";
 import {
   ROTULOS_DE_SITUACAO,
@@ -37,6 +42,8 @@ export interface BoletimProps {
   nome: string;
   matricula: string;
   segmentoRotulo: string | null;
+  /** O curso do aluno: decide o regime (3 trimestres ou 2 bimestres). */
+  cursoCodigo: string | null;
   serie: string | null;
   turmaCodigo: string | null;
   anoLetivo: number;
@@ -58,8 +65,11 @@ export interface BoletimProps {
   ocultas?: ColunaDoBoletim[];
 }
 
-const TRIMESTRES = ["1", "2", "3"] as const;
-const AVALIACOES = ["projeto", "tarefas", "av"] as const;
+/*
+  Os períodos e as avaliações vêm do **regime**, e não de uma lista fixa:
+  o EJA tem 2 bimestres de 1 nota, e um `["1","2","3"]` escrito aqui
+  imprimiria para ele duas colunas vazias e uma terceira que nunca chega.
+*/
 
 /**
  * Posição do Projeto Bilíngue na grade.
@@ -78,6 +88,7 @@ export function Boletim({
   nome,
   matricula,
   segmentoRotulo,
+  cursoCodigo,
   serie,
   turmaCodigo,
   anoLetivo,
@@ -91,7 +102,8 @@ export function Boletim({
   rotulos,
   ocultas,
 }: BoletimProps) {
-  const bilingue = linhaDoBilingue(projetoBilingue);
+  const regime = regimeDoCurso(cursoCodigo, anoLetivo);
+  const bilingue = linhaDoBilingue(projetoBilingue, regime);
 
   // O Projeto Bilíngue é uma linha da grade cuja nota vem do bloco próprio.
   // No boletim do colégio ele fica entre Projeto de Vida e Educação Física.
@@ -140,6 +152,7 @@ export function Boletim({
       <GradeDeDisciplinas
         linhas={grade}
         faltasPorTrimestre={faltasPorTrimestre}
+        regime={regime}
         anoLetivo={anoLetivo}
         rotulos={rotulos}
         ocultas={ocultas}
@@ -151,7 +164,7 @@ export function Boletim({
 
       <div className="grid grid-cols-[minmax(0,42%)_minmax(0,58%)] gap-2">
         <div className="flex flex-col gap-2">
-          <BlocoBilingue projeto={projetoBilingue} />
+          <BlocoBilingue projeto={projetoBilingue} regime={regime} />
           <BlocoEletivas eletivas={eletivas} />
           <BlocoDependencias dependencias={dependencias} />
         </div>
@@ -239,17 +252,21 @@ function Faixa({ children }: { children: React.ReactNode }) {
 function GradeDeDisciplinas({
   linhas,
   faltasPorTrimestre,
+  regime,
   anoLetivo,
   rotulos,
   ocultas,
 }: {
   linhas: LinhaDoBoletim[];
   faltasPorTrimestre: Record<string, number>;
+  /** Quantos períodos e quais avaliações a grade imprime. */
+  regime: RegimeDeAvaliacao;
   /** Decide o cabeçalho da 2ª avaliação: TAREFAS até 2026, PL de 2027. */
   anoLetivo: number;
   rotulos?: BoletimManual["rotulos"];
   ocultas?: ColunaDoBoletim[];
 }) {
+  const TRIMESTRES = regime.periodos.map(String);
   const rotulo = (coluna: ColunaDoBoletim) =>
     rotuloDaColuna(coluna, rotulos, anoLetivo);
 
@@ -261,7 +278,9 @@ function GradeDeDisciplinas({
     `media` e `mediaFinal` não entram no filtro: sem elas o quadro deixa
     de ser boletim (ver `COLUNAS_OBRIGATORIAS`).
   */
-  const doTrimestre = AVALIACOES.filter((campo) => colunaVisivel(campo, ocultas));
+  const doTrimestre = regime.avaliacoes.filter((campo) =>
+    colunaVisivel(campo, ocultas),
+  );
   const colunasDoTrimestre = [...doTrimestre, "media" as const];
 
   const finais = (
@@ -440,7 +459,7 @@ function Trimestre({
   media,
 }: {
   fundo: string;
-  colunas: readonly (typeof AVALIACOES)[number][];
+  colunas: readonly CampoDeAvaliacao[];
   avaliacoes?: { projeto: number | null; tarefas: number | null; av: number | null };
   media: number | null;
 }) {
@@ -496,7 +515,15 @@ function Faltas({ vazias, total }: { vazias: number; total: number }) {
   );
 }
 
-function BlocoBilingue({ projeto }: { projeto?: ProjetoBilingue | null }) {
+function BlocoBilingue({
+  projeto,
+  regime,
+}: {
+  projeto?: ProjetoBilingue | null;
+  /** O bloco acompanha os períodos do regime, como o resto do boletim. */
+  regime: RegimeDeAvaliacao;
+}) {
+  const TRIMESTRES = regime.periodos.map(String);
   const componentes = projeto?.componentes ?? [];
   const nomes = ["STEAM", "ENGLISH", "PROJECT"] as const;
 

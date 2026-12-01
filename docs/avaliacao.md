@@ -11,14 +11,44 @@ no banco, e tem teste para cada caso.
 
 | Item                     | Regra                                        |
 | ------------------------ | -------------------------------------------- |
-| Períodos                 | **3 trimestres**                             |
-| Avaliações por trimestre | **Projeto**, **Tarefas**/**PL**, **AV**      |
+| Períodos                 | **3 trimestres** · **2 bimestres** no EJA    |
+| Avaliações por período   | **Projeto**, **Tarefas**/**PL**, **AV** · só **AV** no EJA |
 | Escala                   | 0 a 10, com **duas** casas decimais          |
 | Média que aprova direto  | **5,0** até 2026 · **6,0** de 2027 em diante |
 | Média após a recuperação | **5,0**, em todos os anos                    |
 | Frequência mínima        | **75%** (mais de 25% de faltas reprova)      |
 | Recuperação              | apenas **final**, no fim do ano              |
-| Abrangência              | mesma regra para EF, EM, EJA e Cursos Livres |
+| Abrangência              | EF e EM juntos; o **EJA tem regime próprio** |
+
+### O EJA avalia em dois bimestres, com uma nota
+
+O regime vem do **curso**: `eja-fundamental` e `eja-medio` têm 2 bimestres
+de 1 avaliação (a AV), e o fechamento — que o colégio chama de **média
+semestral** — é a média dos dois. Um ciclo por ano letivo, como no regular;
+não há dois semestres com aprovação em julho.
+
+Antes disto o EJA era avaliado como se fosse regular, e as consequências
+eram concretas: o professor via colunas de Projeto e PL que não existem
+ali; a média do bimestre nunca fechava, porque faltavam duas notas que
+ninguém ia lançar; a média de fechamento esperava um 3º período que nunca
+chegaria, e o aluno ficava `cursando` para sempre; e a tela de liberação
+oferecia um 3º trimestre, deixando a família esperando um boletim que não
+viria.
+
+As médias que aprovam são as mesmas dos outros cursos: 6,0 direto a partir
+de 2027, 5,0 na recuperação.
+
+Quem decide é [`core/escola/regime.ts`](../src/core/escola/regime.ts), e o
+regime atravessa o cálculo, o boletim, o boletim 2, a tela de lançamento, a
+liberação e o painel. **Nenhuma lista `[1, 2, 3]` escrita à mão sobrou nesse
+caminho** — era ela que fazia o EJA ser tratado como regular em uma dúzia
+de lugares, cada um precisando ser lembrado separadamente.
+
+Duas exceções, de propósito: o **Projeto Bilíngue** continua com três
+períodos, porque é do ensino regular e o EJA não o tem; e a **validação**
+do campo `trimestre` continua aceitando 1, 2 ou 3, porque ela confere o
+formato do que chega do navegador — quais períodos a tela oferece é o
+regime que diz.
 
 ### "Tarefas" virou "PL" em 2027
 

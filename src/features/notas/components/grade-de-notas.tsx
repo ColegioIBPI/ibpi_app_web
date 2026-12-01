@@ -8,12 +8,11 @@ import { formatGrade } from "@/core/lib/format";
 import type { Trimestre } from "@/core/modelo";
 import { Button } from "@/core/ui/button";
 import { lancarNotas } from "@/features/notas/actions/notas";
-import { mediaDoTrimestre } from "@/features/notas/domain/calculo";
+import type { RegimeDeAvaliacao } from "@/core/escola/regime";
+import { mediaDoPeriodo } from "@/features/notas/domain/calculo";
 import {
-  AVALIACOES,
   linhasParaGravar,
   paraNota,
-  rotulosDeAvaliacao,
   validarLancamento,
   type CampoDeAvaliacao,
   type LinhaDeLancamento,
@@ -25,8 +24,13 @@ interface GradeProps {
   linhas: LinhaDeLancamento[];
   /** Faltas contadas no diário de classe, por matrícula. */
   faltasDoDiario: Record<string, number>;
-  /** Nomeia as colunas: "Tarefas" até 2026, "PL" de 2027 em diante. */
-  anoLetivo: number;
+  /**
+   * Quais colunas a grade tem e como se chamam.
+   *
+   * No EJA é uma só — a Avaliação do bimestre —, e as três do regular
+   * imprimiriam dois campos que o professor não tem o que preencher.
+   */
+  regime: RegimeDeAvaliacao;
 }
 
 /**
@@ -41,10 +45,10 @@ export function GradeDeNotas({
   trimestre,
   linhas: iniciais,
   faltasDoDiario,
-  anoLetivo,
+  regime,
 }: GradeProps) {
   const router = useRouter();
-  const rotulos = rotulosDeAvaliacao(anoLetivo);
+  const rotulos = regime.rotulos;
   const [linhas, setLinhas] = useState(iniciais);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState<string | null>(null);
@@ -86,7 +90,7 @@ export function GradeDeNotas({
 
     const { linhas: validadas, erros: encontrados } = validarLancamento(
       pendentes,
-      anoLetivo,
+      regime,
     );
     setErros(encontrados);
 
@@ -152,7 +156,7 @@ export function GradeDeNotas({
               <th scope="col" className="text-ink-muted py-2 pr-3 font-medium">
                 Aluno
               </th>
-              {AVALIACOES.map((campo) => (
+              {regime.avaliacoes.map((campo) => (
                 <th
                   key={campo}
                   scope="col"
@@ -172,7 +176,7 @@ export function GradeDeNotas({
 
           <tbody className="divide-line divide-y">
             {linhas.map((linha) => {
-              const media = mediaDaLinha(linha);
+              const media = mediaDaLinha(linha, regime);
               const erroDaLinha = erros[linha.matricula];
               const doDiario = faltasDoDiario[linha.matricula] ?? 0;
 
@@ -193,7 +197,7 @@ export function GradeDeNotas({
                     )}
                   </th>
 
-                  {AVALIACOES.map((campo) => (
+                  {regime.avaliacoes.map((campo) => (
                     <td key={campo} className="py-2 pr-3">
                       <input
                         inputMode="decimal"
@@ -264,12 +268,15 @@ export function GradeDeNotas({
 }
 
 /** Média da linha enquanto se digita, sem passar pelo servidor. */
-function mediaDaLinha(linha: LinhaDeLancamento): number | null {
+function mediaDaLinha(
+  linha: LinhaDeLancamento,
+  regime: RegimeDeAvaliacao,
+): number | null {
   const avaliacoes = {
     projeto: paraNota(linha.avaliacoes.projeto).valor,
     tarefas: paraNota(linha.avaliacoes.tarefas).valor,
     av: paraNota(linha.avaliacoes.av).valor,
   };
 
-  return mediaDoTrimestre(avaliacoes);
+  return mediaDoPeriodo(avaliacoes, regime);
 }

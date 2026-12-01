@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { regimeDoCurso } from "@/core/escola/regime";
+
 import type { Nota } from "@/core/modelo";
 import {
   idDaNota,
@@ -113,7 +115,7 @@ describe("validarLancamento", () => {
   it("converte o que foi digitado", () => {
     const { linhas, erros } = validarLancamento(
       [linha("26007", "7,5", "8", "0")],
-      2026,
+      regimeDoCurso("medio", 2026),
     );
 
     expect(erros).toEqual({});
@@ -123,7 +125,7 @@ describe("validarLancamento", () => {
   it("prende o erro à matrícula, para a tela apontar a linha", () => {
     const { linhas, erros } = validarLancamento(
       [linha("25047", "7", "7", "7"), linha("26007", "7", "abc", "")],
-      2026,
+      regimeDoCurso("medio", 2026),
     );
 
     expect(erros["26007"]).toContain("Tarefas");
@@ -133,7 +135,7 @@ describe("validarLancamento", () => {
   });
 
   it("campo vazio vira nota nula, sem erro", () => {
-    const { linhas, erros } = validarLancamento([linha("26007", "7", "", "")], 2026);
+    const { linhas, erros } = validarLancamento([linha("26007", "7", "", "")], regimeDoCurso("medio", 2026));
 
     expect(erros).toEqual({});
     expect(linhas[0].avaliacoes).toEqual({

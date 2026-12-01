@@ -13,7 +13,10 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { getAdminDb } from "@/core/firebase/admin";
 import { COLECOES, type Boletim } from "@/core/modelo";
-import { marcarLiberacao, TRIMESTRES } from "@/features/notas/domain/liberacao";
+import {
+  marcarLiberacao,
+  PERIODOS_POSSIVEIS,
+} from "@/features/notas/domain/liberacao";
 import { idDoBoletim } from "@/features/notas/services/notas.server";
 
 /**
@@ -32,7 +35,7 @@ export interface ResultadoDaLiberacao {
 const liberacaoSchema = z.object({
   anoLetivo: z.number().int(),
   matricula: z.string().min(1),
-  trimestre: z.enum(TRIMESTRES),
+  trimestre: z.enum(PERIODOS_POSSIVEIS),
   liberar: z.boolean(),
 });
 
@@ -156,7 +159,7 @@ export async function liberarTrimestre(
 const turmaSchema = z.object({
   anoLetivo: z.number().int(),
   matriculas: z.array(z.string().min(1)).min(1, "Nenhum aluno selecionado"),
-  trimestre: z.enum(TRIMESTRES),
+  trimestre: z.enum(PERIODOS_POSSIVEIS),
   liberar: z.boolean(),
 });
 

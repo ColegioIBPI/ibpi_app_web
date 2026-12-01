@@ -18,6 +18,7 @@ import {
 } from "@/core/modelo";
 import { listarAlunosVisiveis } from "@/features/alunos/services/alunos.server";
 import { situacaoDaCobranca } from "@/features/financeiro/domain/cobranca";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { trimestresLiberados } from "@/features/notas/domain/liberacao";
 import { estaEncerrada } from "@/features/solicitacoes/domain/fila";
 import {
@@ -295,23 +296,32 @@ async function riscoDeReprovacaoPorFalta(
 }
 
 async function boletinsNaoLiberados(
-  alunos: Array<{ matricula: string }>,
+  /* O curso vem junto porque é ele que diz quantos períodos o aluno tem. */
+  alunos: Array<{ matricula: string; segmento?: string | null }>,
   anoLetivo: number,
   trimestre: number,
 ): Promise<Pendencia> {
   const docs = await getAdminDb().collection(COLECOES.boletins).get();
 
-  const liberadosPorAluno = new Map(
+  const boletimPorAluno = new Map(
     docs.docs
       .map((doc) => doc.data() as Boletim)
       .filter((b) => b.anoLetivo === anoLetivo)
-      .map((b) => [b.matricula, trimestresLiberados(b)] as const),
+      .map((b) => [b.matricula, b] as const),
   );
 
+  /*
+    O regime sai do **aluno**, e não do boletim: o documento não guarda o
+    curso. Sem isso o aluno do EJA entraria na conta do 3º período, que
+    para ele não existe — e a pendência nunca zeraria.
+  */
   const faltando = semTrimestreLiberado(
     alunos.map((aluno) => ({
       matricula: aluno.matricula,
-      liberados: liberadosPorAluno.get(aluno.matricula) ?? [],
+      liberados: trimestresLiberados(
+        boletimPorAluno.get(aluno.matricula) ?? null,
+        regimeDoCurso(aluno.segmento ?? null, anoLetivo),
+      ),
     })),
     String(trimestre),
   );

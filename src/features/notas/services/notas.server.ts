@@ -22,6 +22,7 @@ import {
 } from "@/core/escola/alocacoes.server";
 import { faltasNaDisciplina, idDoDiario } from "@/core/escola/aulas";
 import { contar, percentualDePresenca } from "@/core/escola/frequencia";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { getAdminDb } from "@/core/firebase/admin";
 import { isEquipe } from "@/core/auth/roles";
 import {
@@ -202,9 +203,11 @@ export async function boletimDoAluno(
    * — é ela que lança e que decide o dia da liberação.
    */
   const todas = notasDocs.docs.map((doc) => doc.data() as Nota);
+  const regime = regimeDoCurso(aluno.segmento ?? null, anoLetivo);
+
   const notas = isEquipe(sessao.role)
     ? todas
-    : somenteLiberadas(todas, documento);
+    : somenteLiberadas(todas, documento, regime);
 
   return {
     matricula,
@@ -231,7 +234,8 @@ export async function boletimDoAluno(
       recuperacoes: documento?.recuperacoes ?? {},
       dependencias: documento?.dependencias ?? [],
       percentualDeFrequencia: percentual,
-      anoLetivo,
+      // O regime vem do curso do aluno: o EJA tem 2 bimestres de 1 nota.
+      regime,
       grade,
     }),
   };

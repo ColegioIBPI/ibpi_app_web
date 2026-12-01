@@ -78,6 +78,12 @@ export function BlocosDoBoletim(props: BlocosProps) {
       const linha = bilingue[nome] ?? {};
       const trimestres: Record<string, number | null> = {};
 
+      /*
+        Três, e não os períodos do regime: o Projeto Bilíngue é do ensino
+        regular, e o EJA não o tem. Amarrá-lo ao regime criaria um caso
+        que não existe — bilíngue de dois bimestres — para depois
+        resolvê-lo.
+      */
       for (const t of ["1", "2", "3"]) {
         const { valor, erro: problema } = paraNota(linha[t] ?? "");
         if (problema) {

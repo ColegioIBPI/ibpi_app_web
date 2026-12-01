@@ -71,6 +71,7 @@ export default async function BoletimDoAlunoPage({
           matricula={boletim.matricula}
           turmaCodigo={boletim.turmaCodigo}
           segmentoRotulo={boletim.segmentoRotulo}
+          cursoCodigo={boletim.cursoCodigo ?? null}
           serie={boletim.serie}
           dataMatricula={boletim.dataMatricula}
           anoLetivo={boletim.anoLetivo}
@@ -95,6 +96,7 @@ export default async function BoletimDoAlunoPage({
           >
             <BoletimManualDoAluno
               matricula={boletim.matricula}
+              cursoCodigo={boletim.cursoCodigo ?? null}
               anoLetivo={boletim.anoLetivo}
               manual={boletim.manual}
             />

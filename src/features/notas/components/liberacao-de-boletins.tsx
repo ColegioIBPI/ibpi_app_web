@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { formatDate } from "@/core/lib/format";
 import type { Boletim } from "@/core/modelo";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { Button } from "@/core/ui/button";
 import {
   Table,
@@ -22,13 +23,16 @@ import {
 import {
   estaLiberado,
   quemLiberou,
-  TRIMESTRES,
+  periodosDoRegime,
+  type Trimestre,
 } from "@/features/notas/domain/liberacao";
 
 export interface AlunoParaLiberar {
   matricula: string;
   nome: string;
   turmaCodigo: string | null;
+  /** Decide quantos períodos este aluno tem: 3 no regular, 2 no EJA. */
+  cursoCodigo: string | null;
   liberacoes: Boletim["liberacoes"];
 }
 
@@ -52,6 +56,24 @@ export function LiberacaoDeBoletins({
   alunos: AlunoParaLiberar[];
 }) {
   const router = useRouter();
+
+  const regimeDe = (aluno: AlunoParaLiberar) =>
+    regimeDoCurso(aluno.cursoCodigo, anoLetivo);
+
+  /*
+    A lista mistura regimes — a turma do EJA aparece ao lado das
+    regulares. As colunas são a **união** dos períodos de quem está na
+    tela, e cada linha só oferece os seus: a do EJA fica sem a 3ª, em vez
+    de mostrar uma caixa que libera um boletim que não existe.
+  */
+  const periodos = (
+    [
+      ...new Set(alunos.flatMap((aluno) => periodosDoRegime(regimeDe(aluno)))),
+    ] as Trimestre[]
+  ).sort();
+
+  const temPeriodo = (aluno: AlunoParaLiberar, periodo: string) =>
+    periodosDoRegime(regimeDe(aluno)).includes(periodo);
 
   const [gravando, setGravando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -95,9 +117,13 @@ export function LiberacaoDeBoletins({
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-ink-muted text-sm">Liberar a lista inteira:</span>
-        {TRIMESTRES.map((trimestre) => {
+        {periodos.map((trimestre) => {
+          const elegiveis = alunos.filter((aluno) =>
+            temPeriodo(aluno, trimestre),
+          );
           const jaLiberados = liberadosNo(trimestre);
-          const todos = jaLiberados === alunos.length && alunos.length > 0;
+          const todos =
+            jaLiberados === elegiveis.length && elegiveis.length > 0;
 
           return (
             <Button
@@ -105,12 +131,12 @@ export function LiberacaoDeBoletins({
               variant="secondary"
               size="sm"
               loading={gravando === `turma-${trimestre}`}
-              disabled={gravando !== null || alunos.length === 0}
+              disabled={gravando !== null || elegiveis.length === 0}
               onClick={() =>
                 executar(`turma-${trimestre}`, () =>
                   liberarTurma({
                     anoLetivo,
-                    matriculas: alunos.map((aluno) => aluno.matricula),
+                    matriculas: elegiveis.map((aluno) => aluno.matricula),
                     trimestre,
                     liberar: !todos,
                   }),
@@ -119,7 +145,7 @@ export function LiberacaoDeBoletins({
             >
               {todos ? `Recolher ${trimestre}º` : `Liberar ${trimestre}º`}
               <span className="text-ink-muted">
-                ({jaLiberados}/{alunos.length})
+                ({jaLiberados}/{elegiveis.length})
               </span>
             </Button>
           );
@@ -131,9 +157,9 @@ export function LiberacaoDeBoletins({
           <TableRow>
             <TableHeaderCell>Aluno</TableHeaderCell>
             <TableHeaderCell>Turma</TableHeaderCell>
-            {TRIMESTRES.map((trimestre) => (
+            {periodos.map((trimestre) => (
               <TableHeaderCell key={trimestre} className="text-center">
-                {trimestre}º tri
+                {trimestre}º
               </TableHeaderCell>
             ))}
           </TableRow>
@@ -158,7 +184,11 @@ export function LiberacaoDeBoletins({
                 {aluno.turmaCodigo ?? "—"}
               </TableCell>
 
-              {TRIMESTRES.map((trimestre) => {
+              {periodos.map((trimestre) => {
+                if (!temPeriodo(aluno, trimestre)) {
+                  return <TableCell key={trimestre}>{null}</TableCell>;
+                }
+
                 const liberado = estaLiberado(aluno, trimestre);
                 const quem = quemLiberou(aluno, trimestre);
                 const chave = `${aluno.matricula}-${trimestre}`;

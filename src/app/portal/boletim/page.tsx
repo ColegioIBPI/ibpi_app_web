@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { exigirArea } from "@/core/auth/guards";
 import { mediaParaAprovacaoDireta } from "@/core/escola/aprovacao";
 import { rotuloDeTarefas } from "@/core/escola/avaliacoes";
+import { regimeDoCurso } from "@/core/escola/regime";
 import { anoLetivoAtual } from "@/core/lib/ano-letivo";
 import { Card } from "@/core/ui/card";
 import { EmptyState } from "@/core/ui/states";
@@ -12,7 +13,7 @@ import { CriterioPublicado } from "@/features/cursos/components/criterio-publica
 import { resumoDoCriterio } from "@/features/cursos/domain/criterio";
 import { criterioPublicado } from "@/features/cursos/services/criterios.server";
 import {
-  TRIMESTRES,
+  periodosDoRegime,
   trimestresLiberados,
   ultimoLiberado,
 } from "@/features/notas/domain/liberacao";
@@ -102,7 +103,8 @@ export default async function BoletimDoPortalPage({
         </Card>
       ) : (
         boletins.map((boletim) => {
-          const liberados = trimestresLiberados(boletim);
+          const regime = regimeDoCurso(boletim.cursoCodigo ?? null, ano);
+          const liberados = trimestresLiberados(boletim, regime);
           const quadro = quadroQueVale(boletim);
 
           /*
@@ -139,6 +141,7 @@ export default async function BoletimDoPortalPage({
               matricula={boletim.matricula}
               turmaCodigo={boletim.turmaCodigo}
               segmentoRotulo={boletim.segmentoRotulo}
+              cursoCodigo={boletim.cursoCodigo ?? null}
               serie={boletim.serie}
               dataMatricula={boletim.dataMatricula}
               anoLetivo={boletim.anoLetivo}
@@ -160,9 +163,9 @@ export default async function BoletimDoPortalPage({
             <p className="text-ink-muted mt-4 text-xs">
               {boletim.oficial === "manual"
                 ? "Boletim emitido pela secretaria."
-                : liberados.length === TRIMESTRES.length
-                ? "Todos os trimestres liberados."
-                : `Liberado até o ${ultimoLiberado(boletim)}º trimestre. Os demais aparecem quando o colégio publicar.`}
+                : liberados.length === periodosDoRegime(regime).length
+                  ? `Todos os ${regime.nomeDoPeriodo.toLowerCase()}s liberados.`
+                  : `Liberado até o ${ultimoLiberado(boletim, regime)}º ${regime.nomeDoPeriodo.toLowerCase()}. Os demais aparecem quando o colégio publicar.`}
             </p>
 
             <CriterioPublicado

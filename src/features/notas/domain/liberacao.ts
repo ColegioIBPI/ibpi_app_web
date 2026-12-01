@@ -1,3 +1,4 @@
+import type { RegimeDeAvaliacao } from "@/core/escola/regime";
 import type { Boletim, LiberacaoDoBoletim } from "@/core/modelo";
 
 /**
@@ -14,10 +15,27 @@ import type { Boletim, LiberacaoDoBoletim } from "@/core/modelo";
  * olhasse a resposta da rede.
  */
 
-/** Os três do ano letivo, na ordem. */
-export const TRIMESTRES = ["1", "2", "3"] as const;
+/**
+ * Os períodos do ano letivo, na ordem, para o regime do aluno.
+ *
+ * Era uma lista fixa de três. No EJA são dois bimestres, e a tela de
+ * liberação oferecia um terceiro que nunca teria nota — com a família
+ * esperando um boletim que não vinha.
+ */
+export function periodosDoRegime(regime: RegimeDeAvaliacao): string[] {
+  return regime.periodos.map(String);
+}
 
-export type Trimestre = (typeof TRIMESTRES)[number];
+/**
+ * Os valores que o campo `trimestre` aceita, em qualquer regime.
+ *
+ * Serve para **validar** o que chega do navegador. Quais deles a tela
+ * oferece é outra pergunta, e quem responde é `periodosDoRegime`: no EJA
+ * só existem o 1º e o 2º.
+ */
+export const PERIODOS_POSSIVEIS = ["1", "2", "3"] as const;
+
+export type Trimestre = (typeof PERIODOS_POSSIVEIS)[number];
 
 export type ComLiberacoes = Pick<Boletim, "liberacoes">;
 
@@ -28,9 +46,14 @@ export function estaLiberado(
   return Boolean(boletim?.liberacoes?.[trimestre]);
 }
 
-/** Os trimestres liberados, em ordem. */
-export function trimestresLiberados(boletim: ComLiberacoes | null): string[] {
-  return TRIMESTRES.filter((trimestre) => estaLiberado(boletim, trimestre));
+/** Os períodos liberados, em ordem. */
+export function trimestresLiberados(
+  boletim: ComLiberacoes | null,
+  regime: RegimeDeAvaliacao,
+): string[] {
+  return periodosDoRegime(regime).filter((periodo) =>
+    estaLiberado(boletim, periodo),
+  );
 }
 
 /**
@@ -39,8 +62,11 @@ export function trimestresLiberados(boletim: ComLiberacoes | null): string[] {
  * `null` quando nada foi liberado: a família não vê boletim nenhum, e isso
  * é diferente de ver um boletim vazio.
  */
-export function ultimoLiberado(boletim: ComLiberacoes | null): string | null {
-  const liberados = trimestresLiberados(boletim);
+export function ultimoLiberado(
+  boletim: ComLiberacoes | null,
+  regime: RegimeDeAvaliacao,
+): string | null {
+  const liberados = trimestresLiberados(boletim, regime);
 
   return liberados.length > 0 ? liberados[liberados.length - 1] : null;
 }
@@ -89,8 +115,9 @@ export interface ComTrimestre {
 export function somenteLiberadas<T extends ComTrimestre>(
   notas: T[],
   boletim: ComLiberacoes | null,
+  regime: RegimeDeAvaliacao,
 ): T[] {
-  const liberados = new Set(trimestresLiberados(boletim));
+  const liberados = new Set(trimestresLiberados(boletim, regime));
 
   return notas.filter((nota) => liberados.has(String(nota.trimestre)));
 }

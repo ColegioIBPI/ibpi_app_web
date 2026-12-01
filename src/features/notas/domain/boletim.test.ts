@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { regimeDoCurso } from "@/core/escola/regime";
+
 import type { Dependencia, Nota } from "@/core/modelo";
 import {
   disciplinasEmRecuperacao,
@@ -11,6 +13,9 @@ import {
   somarFaltasPorTrimestre,
   trimestresLancados,
 } from "@/features/notas/domain/boletim";
+
+const REGULAR = regimeDoCurso("medio", 2026);
+const EJA = regimeDoCurso("eja-medio", 2027);
 
 const nota = (
   disciplinaId: string,
@@ -42,7 +47,7 @@ describe("montarLinhas", () => {
       [...anoCompleto("fisica", 7), ...anoCompleto("artes", 8)],
       {},
       1,
-      2026,
+      REGULAR,
     );
 
     expect(linhas).toHaveLength(2);
@@ -51,7 +56,7 @@ describe("montarLinhas", () => {
   });
 
   it("fecha a média anual e a situação", () => {
-    const [fisica] = montarLinhas(anoCompleto("fisica", 7), {}, 1, 2026);
+    const [fisica] = montarLinhas(anoCompleto("fisica", 7), {}, 1, REGULAR);
 
     expect(fisica.mediasPorTrimestre).toEqual({ "1": 7, "2": 7, "3": 7 });
     expect(fisica.mediaAnual).toBe(7);
@@ -59,7 +64,7 @@ describe("montarLinhas", () => {
   });
 
   it("aplica a recuperação lançada no boletim", () => {
-    const [fisica] = montarLinhas(anoCompleto("fisica", 4), { fisica: 8 }, 1, 2026);
+    const [fisica] = montarLinhas(anoCompleto("fisica", 4), { fisica: 8 }, 1, REGULAR);
 
     expect(fisica.recuperacao).toBe(8);
     expect(fisica.mediaFinal).toBe(6);
@@ -67,13 +72,13 @@ describe("montarLinhas", () => {
   });
 
   it("soma as faltas dos três trimestres", () => {
-    const [fisica] = montarLinhas(anoCompleto("fisica", 7, 2), {}, 1, 2026);
+    const [fisica] = montarLinhas(anoCompleto("fisica", 7, 2), {}, 1, REGULAR);
 
     expect(fisica.faltas).toBe(6);
   });
 
   it("com o ano em andamento a linha fica cursando", () => {
-    const [fisica] = montarLinhas([nota("fisica", 1, [7, 7, 7])], {}, 1, 2026);
+    const [fisica] = montarLinhas([nota("fisica", 1, [7, 7, 7])], {}, 1, REGULAR);
 
     expect(fisica.mediaAnual).toBeNull();
     expect(fisica.situacao).toBe("cursando");
@@ -86,7 +91,7 @@ describe("montarLinhas", () => {
       [...anoCompleto("fisica", 9), ...anoCompleto("artes", 9)],
       {},
       0.6,
-      2026,
+      REGULAR,
     );
 
     expect(linhas.every((l) => l.situacao === "reprovado-por-falta")).toBe(true);
@@ -116,7 +121,7 @@ describe("montarBoletim", () => {
       recuperacoes: {},
       dependencias: [],
       percentualDeFrequencia: 0.9,
-      anoLetivo: 2026,
+      regime: REGULAR,
     });
 
     expect(boletim.disciplinas).toHaveLength(2);
@@ -143,7 +148,7 @@ describe("montarBoletim", () => {
       recuperacoes: {},
       dependencias: [dependencia],
       percentualDeFrequencia: 1,
-      anoLetivo: 2026,
+      regime: REGULAR,
     });
 
     expect(boletim.dependencias[0].total).toBe(14);
@@ -169,7 +174,7 @@ describe("montarBoletim", () => {
       recuperacoes: {},
       dependencias: [reprovada],
       percentualDeFrequencia: 1,
-      anoLetivo: 2026,
+      regime: REGULAR,
     });
 
     expect(boletim.dependencias[0].situacao).toBe("reprovado");
@@ -182,7 +187,7 @@ describe("montarBoletim", () => {
       recuperacoes: {},
       dependencias: [],
       percentualDeFrequencia: null,
-      anoLetivo: 2026,
+      regime: REGULAR,
     });
 
     expect(boletim.situacao).toBe("cursando");
@@ -196,7 +201,7 @@ describe("disciplinasEmRecuperacao", () => {
       [...anoCompleto("fisica", 4), ...anoCompleto("artes", 8)],
       {},
       1,
-      2026,
+      REGULAR,
     );
 
     expect(disciplinasEmRecuperacao(linhas).map((l) => l.disciplinaId)).toEqual(
@@ -208,8 +213,21 @@ describe("disciplinasEmRecuperacao", () => {
 describe("trimestresLancados", () => {
   it("aponta os trimestres que já têm nota", () => {
     expect(
-      trimestresLancados([nota("fisica", 1, [7, 7, 7]), nota("fisica", 3, [7, 7, 7])]),
+      trimestresLancados(
+        [nota("fisica", 1, [7, 7, 7]), nota("fisica", 3, [7, 7, 7])],
+        REGULAR,
+      ),
     ).toEqual([1, 3]);
+  });
+
+  it("no EJA, o 3º período não é um período", () => {
+    // Nota lançada no 3º por engano não vira coluna no boletim do EJA.
+    expect(
+      trimestresLancados(
+        [nota("fisica", 1, [7, 7, 7]), nota("fisica", 3, [7, 7, 7])],
+        EJA,
+      ),
+    ).toEqual([1]);
   });
 });
 
@@ -218,7 +236,7 @@ describe("grade da turma", () => {
     // Educação Física aparece no boletim impresso com as células em branco.
     // Montar só a partir das notas faria a disciplina sumir até alguém
     // lançar a primeira nota.
-    const linhas = montarLinhas(anoCompleto("fisica", 7), {}, 1, 2026, [
+    const linhas = montarLinhas(anoCompleto("fisica", 7), {}, 1, REGULAR, [
       { disciplinaId: "fisica", disciplinaNome: "Física" },
       { disciplinaId: "educacao-fisica", disciplinaNome: "Educação Física" },
     ]);
@@ -237,7 +255,7 @@ describe("grade da turma", () => {
   it("nota de disciplina fora da grade não é descartada", () => {
     // A alocação pode ter sido removida depois do lançamento; a nota do
     // aluno não pode sumir do boletim por causa disso.
-    const linhas = montarLinhas(anoCompleto("fisica", 7), {}, 1, 2026, [
+    const linhas = montarLinhas(anoCompleto("fisica", 7), {}, 1, REGULAR, [
       { disciplinaId: "artes", disciplinaNome: "Artes" },
     ]);
 
@@ -248,7 +266,7 @@ describe("grade da turma", () => {
   });
 
   it("sem grade, continua montando a partir das notas", () => {
-    expect(montarLinhas(anoCompleto("fisica", 7), {}, 1, 2026)).toHaveLength(1);
+    expect(montarLinhas(anoCompleto("fisica", 7), {}, 1, REGULAR)).toHaveLength(1);
   });
 });
 
@@ -277,7 +295,7 @@ describe("mediaDoBilingue", () => {
   });
 
   it("linhaDoBilingue devolve os três trimestres e a parcial", () => {
-    const linha = linhaDoBilingue(projeto);
+    const linha = linhaDoBilingue(projeto, REGULAR);
 
     expect(linha.mediasPorTrimestre).toEqual({ "1": 9.08, "2": null, "3": null });
     expect(linha.mediaParcial).toBe(9.08);
@@ -335,7 +353,7 @@ describe("montarLinhas com a ordem do cadastro", () => {
       [...anoCompleto("biologia", 7), ...anoCompleto("portugues", 8)],
       {},
       1,
-      2026,
+      REGULAR,
       [
         { disciplinaId: "biologia", disciplinaNome: "Biologia", ordem: 90 },
         {

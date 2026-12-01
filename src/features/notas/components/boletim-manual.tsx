@@ -11,6 +11,10 @@ import {
   type ColunaDoBoletim,
   type LinhaDoBoletim,
 } from "@/core/modelo";
+import {
+  regimeDoCurso,
+  type RegimeDeAvaliacao,
+} from "@/core/escola/regime";
 import { Button } from "@/core/ui/button";
 import { TextField } from "@/core/ui/field";
 import {
@@ -32,16 +36,22 @@ import {
  * entregar este documento, e o calculado some para a família.
  */
 
-const TRIMESTRES = ["1", "2", "3"] as const;
-const AVALIACOES = ["projeto", "tarefas", "av"] as const;
+/*
+  Os períodos e as avaliações vêm do regime: a secretaria que escreve o
+  boletim 2 de um aluno do EJA tem dois bimestres de uma nota, e não três
+  trimestres de três.
+*/
 
 export function BoletimManualDoAluno({
   matricula,
   anoLetivo,
+  cursoCodigo,
   manual,
 }: {
   matricula: string;
   anoLetivo: number;
+  /** Decide os períodos e as avaliações do quadro. */
+  cursoCodigo: string | null;
   manual: BoletimManual | null;
 }) {
   const router = useRouter();
@@ -116,6 +126,7 @@ export function BoletimManualDoAluno({
         <Editor
           matricula={matricula}
           anoLetivo={anoLetivo}
+          regime={regimeDoCurso(cursoCodigo, anoLetivo)}
           manual={manual}
           ocupado={ocupado}
           executar={executar}
@@ -128,12 +139,14 @@ export function BoletimManualDoAluno({
 function Editor({
   matricula,
   anoLetivo,
+  regime,
   manual,
   ocupado,
   executar,
 }: {
   matricula: string;
   anoLetivo: number;
+  regime: RegimeDeAvaliacao;
   manual: BoletimManual;
   ocupado: boolean;
   executar: (
@@ -141,6 +154,7 @@ function Editor({
     sucesso?: string,
   ) => Promise<boolean>;
 }) {
+  const TRIMESTRES = regime.periodos.map(String);
   const [linhas, setLinhas] = useState<LinhaDoBoletim[]>(manual.disciplinas);
   const [rotulos, setRotulos] = useState(manual.rotulos ?? {});
   const [ocultas, setOcultas] = useState<ColunaDoBoletim[]>(manual.ocultas ?? []);
@@ -293,6 +307,7 @@ function Editor({
                     linha={linha}
                     rotulos={rotulos}
                     anoLetivo={anoLetivo}
+                    regime={regime}
                     onMudar={(muda) => mudarValor(indice, muda)}
                   />
                 ))}
@@ -368,6 +383,7 @@ function CelulasDoTrimestre({
   linha,
   rotulos,
   anoLetivo,
+  regime,
   onMudar,
 }: {
   trimestre: string;
@@ -375,6 +391,8 @@ function CelulasDoTrimestre({
   rotulos: BoletimManual["rotulos"];
   /** Nomeia a 2ª avaliação: TAREFAS até 2026, PL de 2027 em diante. */
   anoLetivo: number;
+  /** Quais avaliações o período tem: três no regular, uma no EJA. */
+  regime: RegimeDeAvaliacao;
   onMudar: (muda: (linha: LinhaDoBoletim) => LinhaDoBoletim) => void;
 }) {
   const avaliacoes = linha.trimestres?.[trimestre];
@@ -383,7 +401,7 @@ function CelulasDoTrimestre({
 
   return (
     <>
-      {AVALIACOES.map((campo) => (
+      {regime.avaliacoes.map((campo) => (
         <td key={campo} className="px-0.5 py-1">
           <Campo
             rotulo={`${rotuloDaColuna(campo, rotulos, anoLetivo)} do ${trimestre}º trimestre de ${linha.disciplinaNome}`}
