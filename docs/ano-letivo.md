@@ -282,6 +282,7 @@ Seguem o seletor, com turma e situação daquele ano:
 | --- | --- |
 | `Alunos` | quem cursou o ano, na turma e com a situação do ano |
 | `Turmas` | as turmas do ano, e quantos alunos ativos cada uma teve |
+| `Responsáveis` | quem tem filho matriculado no ano |
 | `Nova turma` | nasce no ano do seletor (editável, para montar 2028 em 2026) |
 | `Situação das matrículas` | a lista a mudar é a do ano, e o cabeçalho diz qual |
 | Atas (matrículas, ativos, cancelados, concluídos, transferidos) | o documento que a escola assina |
@@ -292,6 +293,19 @@ uma vez por ano: dava para clicar na de 2026 achando que era a de 2027 e
 lançar nota no ano errado. A coluna `ALUNOS` conta pelo **registro de
 matrícula daquele ano**, pelo mesmo critério da lista de alunos — o número
 da turma bate com a lista que ela abre.
+
+`Responsáveis` segue o ano **pelo filho**: responsável não pertence a ano
+nenhum, o vínculo dele é com o aluno, e é o aluno que tem matrícula de ano.
+Em 2027 sem aluno nenhum a tela mostrava os 120 responsáveis de 2026 sob o
+título de 2027, e a secretaria concluía que os alunos já tinham entrado.
+Quem é aluno do ano sai de `alunosDoAno`, a **mesma** função da lista de
+Alunos — duas respostas para a mesma pergunta é como as duas telas acabam
+discordando.
+
+Responsável **sem filho vinculado** aparece em qualquer ano. Ele não é de
+ano nenhum, e escondê-lo o tornaria inalcançável, além de deixar o filtro
+"sem filho" permanentemente vazio — que é justamente o filtro para
+encontrá-lo.
 
 **A chamada, o diário e o lançamento de nota continuam no cadastro**, de
 propósito: eles são sobre o dia de hoje, e é o cadastro que diz em que

@@ -5,6 +5,7 @@ import {
   motivoParaNaoCriarConta,
   ordenarPorNome,
   podeCriarConta,
+  responsaveisDoAno,
   temConta,
   type ResponsavelDaListagem,
 } from "@/features/responsaveis/domain/busca";
@@ -128,5 +129,72 @@ describe("ordenarPorNome", () => {
       "Sharisy Colavitti Antunes",
       "Tatiana Perecmanis",
     ]);
+  });
+});
+
+describe("responsaveisDoAno", () => {
+  const resp = (nome: string, alunos: string[]) => ({
+    nome,
+    alunosVinculados: alunos,
+    ativo: true,
+  });
+
+  it("mostra quem tem filho matriculado no ano", () => {
+    const { responsaveis } = responsaveisDoAno(
+      [resp("Marta", ["26007"]), resp("Paulo", ["25009"])],
+      ["26007"],
+    );
+
+    expect(responsaveis.map((r) => r.nome)).toEqual(["Marta"]);
+  });
+
+  it("tira quem só tem filho de outro ano, e diz quantos são", () => {
+    /*
+      O caso real: 2027 sem aluno nenhum mostrava os responsáveis de 2026
+      sob o título de 2027, e a secretaria concluía que os alunos já
+      tinham entrado.
+    */
+    const { responsaveis, foraDoAno } = responsaveisDoAno(
+      [resp("Marta", ["26007"]), resp("Paulo", ["25009"])],
+      [],
+    );
+
+    expect(responsaveis).toEqual([]);
+    expect(foraDoAno).toBe(2);
+  });
+
+  it("basta um filho no ano para o responsável aparecer", () => {
+    // Irmãos em anos diferentes: um já passou, o outro não.
+    const { responsaveis, foraDoAno } = responsaveisDoAno(
+      [resp("Marta", ["26007", "27001"])],
+      ["27001"],
+    );
+
+    expect(responsaveis).toHaveLength(1);
+    expect(foraDoAno).toBe(0);
+  });
+
+  it("quem não tem filho vinculado aparece em qualquer ano", () => {
+    /*
+      Ele não é de ano nenhum. Escondê-lo o tornaria inalcançável e
+      deixaria o filtro "sem filho" sempre vazio — que é justamente o
+      filtro para encontrá-lo.
+    */
+    const { responsaveis, foraDoAno } = responsaveisDoAno(
+      [resp("Sem filho", [])],
+      [],
+    );
+
+    expect(responsaveis.map((r) => r.nome)).toEqual(["Sem filho"]);
+    expect(foraDoAno).toBe(0);
+  });
+
+  it("não conta duas vezes quem tem vários filhos fora do ano", () => {
+    const { foraDoAno } = responsaveisDoAno(
+      [resp("Marta", ["26007", "26008", "26009"])],
+      [],
+    );
+
+    expect(foraDoAno).toBe(1);
   });
 });

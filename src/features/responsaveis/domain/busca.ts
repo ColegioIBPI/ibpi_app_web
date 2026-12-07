@@ -46,6 +46,55 @@ export function filtrarResponsaveis<T extends ResponsavelDaListagem>(
   });
 }
 
+export interface ResponsaveisDoAno<T> {
+  responsaveis: T[];
+  /** Quantos têm filho no cadastro, mas nenhum matriculado neste ano. */
+  foraDoAno: number;
+}
+
+/**
+ * Os responsáveis de quem estuda no ano selecionado.
+ *
+ * Responsável não pertence a um ano: o vínculo dele é com o aluno, e é o
+ * **aluno** que tem matrícula de ano. Listar todos num ano sem aluno
+ * nenhum — como 2027 antes da virada — mostra os responsáveis de 2026 sob
+ * o título de 2027, e a secretaria conclui que os alunos já entraram.
+ *
+ * Quem não tem filho vinculado **continua aparecendo**, em qualquer ano.
+ * Ele não é de ano nenhum, e escondê-lo o tornaria inalcançável — além de
+ * deixar o filtro "sem filho" permanentemente vazio, que é justamente o
+ * filtro para encontrá-lo.
+ *
+ * Quem tem filho, mas nenhum matriculado no ano, sai da lista e entra na
+ * contagem: a tela diz quantos são, em vez de deixá-los sumir.
+ */
+export function responsaveisDoAno<T extends ResponsavelDaListagem>(
+  responsaveis: readonly T[],
+  /** As matrículas que a lista de Alunos mostra naquele ano. */
+  matriculasDoAno: readonly string[],
+): ResponsaveisDoAno<T> {
+  const doAno = new Set(matriculasDoAno);
+
+  const resultado: T[] = [];
+  let foraDoAno = 0;
+
+  for (const responsavel of responsaveis) {
+    if (responsavel.alunosVinculados.length === 0) {
+      resultado.push(responsavel);
+      continue;
+    }
+
+    if (responsavel.alunosVinculados.some((aluno) => doAno.has(aluno))) {
+      resultado.push(responsavel);
+      continue;
+    }
+
+    foraDoAno += 1;
+  }
+
+  return { responsaveis: resultado, foraDoAno };
+}
+
 export function temConta(responsavel: ResponsavelDaListagem): boolean {
   return Boolean(responsavel.uid);
 }
