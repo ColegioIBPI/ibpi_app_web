@@ -90,6 +90,38 @@ No formulário da turma, um curso encerrado **continua aparecendo** se for o
 curso daquela turma; sem isso o seletor abriria em outro curso e salvar
 trocaria o curso da turma sem ninguém pedir.
 
+### Disciplina, ao contrário, pode ser apagada
+
+`Disciplinas › a disciplina › Apagar`. A diferença com o curso não é de
+princípio: é que o cadastro de disciplinas **veio da migração do Access com
+lixo dentro** — `artes-p-texto` e `artes-prod-txt`, `biologia-fisica` e
+`biologia-quimica`, dezenas que nunca foram usadas. Encerrar cada uma
+deixaria a lista longa para sempre, e ninguém monta grade olhando quarenta
+nomes mortos. Cursos são cinco.
+
+A trava é a que protege o histórico: **só some disciplina que nunca foi
+usada**. Qualquer nota, aula no diário, boletim ou solicitação e a resposta
+é não, dizendo o que encontrou ("A disciplina tem 2 aulas no diário, 105
+notas e 1 boletim manual").
+
+A busca é diferente da das turmas, e é o que torna esta regra delicada. A
+disciplina aparece **dentro de arrays**: o boletim guarda uma linha por
+disciplina em `disciplinas[]`, e as dependências vivem em `dependencias[]`.
+Nenhuma consulta do Firestore enxerga lá dentro. Perguntar só pelos campos
+do topo responderia "não há nada" para uma disciplina presente em sessenta
+boletins, e apagá-la deixaria cada um com uma linha apontando para uma
+matéria que não existe. Por isso a varredura **lê os documentos e procura
+em profundidade** (`citaDisciplina`), ao custo de ~1,5s por clique — uma
+ação rara, com confirmação, contra um erro que seria silencioso.
+
+A **auditoria nunca conta**, nem aqui nem nas turmas. Ela cita a disciplina
+porque registrou quem a criou; contá-la impediria apagar tudo que já foi
+salvo uma vez. O registro sobrevive ao apagar de propósito: é como se sabe,
+meses depois, que aquela matéria existiu e quem a removeu.
+
+Os vínculos de professor somem junto, como nas turmas: sem a disciplina, o
+vínculo diz que alguém dá uma matéria que não existe.
+
 ### A proteção que mudou de lugar
 
 `segmentoSchema` era `z.enum` e recusava código inventado. Deixou de ser,

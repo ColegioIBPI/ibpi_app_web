@@ -8,6 +8,7 @@ import { getAdminDb } from "@/core/firebase/admin";
 import { COLECOES, type Colecao, type Turma } from "@/core/modelo";
 import {
   motivoParaNaoApagar,
+  NAO_CONTAM,
   SOMEM_COM_A_TURMA,
   type DependenciaDaTurma,
 } from "@/features/turmas/domain/apagar";
@@ -51,6 +52,8 @@ export async function apagarTurma(id: string): Promise<ResultadoDeApagar> {
   const dependencias = await Promise.all(
     Object.values(COLECOES)
       .filter((colecao) => colecao !== COLECOES.turmas)
+      // Ver `NAO_CONTAM`: a auditoria registra quem mexeu, não um uso.
+      .filter((colecao) => !NAO_CONTAM.includes(colecao))
       .map(async (colecao): Promise<DependenciaDaTurma> => {
         const alvo = db.collection(colecao);
 

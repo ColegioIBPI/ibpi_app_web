@@ -1,7 +1,7 @@
 import { COLECOES, type Colecao } from "@/core/modelo";
 
 /**
- * Quando uma turma pode ser apagada.
+ * Quando uma turma ou uma disciplina pode ser apagada.
  *
  * O colégio não apaga histórico: aluno sai por data de exclusão, e o que
  * se viveu num ano fica naquele ano. Mas uma turma **recém-criada com o
@@ -32,6 +32,30 @@ export interface DependenciaDaTurma {
  */
 export const SOMEM_COM_A_TURMA: readonly Colecao[] = [COLECOES.alocacoes];
 
+/**
+ * O que some junto com a **disciplina**, pela mesma razão.
+ *
+ * O vínculo cita as duas pontas; sem a disciplina ele diz que um professor
+ * dá uma matéria que não existe. A grade da turma simplesmente encolhe,
+ * que é o que se quer ao tirar uma matéria do currículo.
+ */
+export const SOMEM_COM_A_DISCIPLINA: readonly Colecao[] = [COLECOES.alocacoes];
+
+/**
+ * O que nunca conta como uso, em nenhuma das duas.
+ *
+ * A auditoria registra quem mexeu em quê: ela cita a disciplina
+ * justamente porque alguém a criou ou editou. Contá-la impediria apagar
+ * qualquer coisa que já tenha sido salva uma vez — ou seja, tudo — e a
+ * frase diria "a disciplina tem 11 em auditoria", que não quer dizer nada
+ * para quem está na tela.
+ *
+ * O registro **continua existindo** depois do apagar, e é essa a
+ * intenção: é como se sabe, meses depois, que aquela matéria existiu e
+ * quem a removeu.
+ */
+export const NAO_CONTAM: readonly Colecao[] = [COLECOES.auditoria];
+
 /** Singular e plural, para a frase sair legível em vez de técnica. */
 const ROTULOS: Partial<Record<Colecao, readonly [string, string]>> = {
   [COLECOES.matriculas]: ["matrícula", "matrículas"],
@@ -45,6 +69,8 @@ const ROTULOS: Partial<Record<Colecao, readonly [string, string]>> = {
   [COLECOES.avisos]: ["aviso", "avisos"],
   [COLECOES.solicitacoes]: ["solicitação", "solicitações"],
   [COLECOES.cobrancas]: ["cobrança", "cobranças"],
+  [COLECOES.diasDeAula]: ["dia de aula", "dias de aula"],
+  [COLECOES.turmas]: ["turma", "turmas"],
 };
 
 export function rotuloDaDependencia({
@@ -68,20 +94,51 @@ export function listaEmTexto(itens: readonly string[]): string {
 }
 
 /**
- * Por que esta turma não pode ser apagada, ou `null` se puder.
+ * Por que isto não pode ser apagado, ou `null` se puder.
  *
  * Devolve a frase pronta, e não um booleano: quem recusa tem de dizer o
  * que encontrou. "Não é possível apagar" manda a pessoa adivinhar se o
  * problema é permissão, um aluno esquecido ou uma nota lançada.
  */
+/**
+ * O documento cita esta disciplina, em qualquer profundidade?
+ *
+ * Uma nota guarda `disciplinaId` no topo, onde uma consulta do Firestore
+ * alcança. O boletim guarda uma linha por disciplina em `disciplinas[]`, e
+ * as dependências vivem em `dependencias[]` — e **nenhuma consulta enxerga
+ * lá dentro**. Perguntar só pelos campos do topo responderia "não há nada"
+ * para uma disciplina que está em sessenta boletins, e apagá-la deixaria
+ * cada um com uma linha apontando para uma matéria que não existe.
+ */
+export function citaDisciplina(valor: unknown, id: string): boolean {
+  if (Array.isArray(valor)) {
+    return valor.some((item) => citaDisciplina(item, id));
+  }
+
+  if (valor && typeof valor === "object") {
+    return Object.entries(valor as Record<string, unknown>).some(
+      ([chave, dentro]) =>
+        (chave === "disciplinaId" && dentro === id) ||
+        citaDisciplina(dentro, id),
+    );
+  }
+
+  return false;
+}
+
 export function motivoParaNaoApagar(
   dependencias: readonly DependenciaDaTurma[],
+  /** O que some junto, e por isso não impede. */
+  somemJunto: readonly Colecao[] = SOMEM_COM_A_TURMA,
+  /** Como a frase começa: "A turma tem…", "A disciplina tem…". */
+  sujeito = "A turma",
 ): string | null {
   const presentes = dependencias
     .filter((item) => item.quantos > 0)
-    .filter((item) => !SOMEM_COM_A_TURMA.includes(item.colecao));
+    .filter((item) => !somemJunto.includes(item.colecao))
+    .filter((item) => !NAO_CONTAM.includes(item.colecao));
 
   if (presentes.length === 0) return null;
 
-  return `A turma tem ${listaEmTexto(presentes.map(rotuloDaDependencia))}.`;
+  return `${sujeito} tem ${listaEmTexto(presentes.map(rotuloDaDependencia))}.`;
 }

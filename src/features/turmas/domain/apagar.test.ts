@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { COLECOES } from "@/core/modelo";
 import {
+  citaDisciplina,
   listaEmTexto,
   motivoParaNaoApagar,
   rotuloDaDependencia,
+  SOMEM_COM_A_DISCIPLINA,
 } from "@/features/turmas/domain/apagar";
 
 describe("motivoParaNaoApagar", () => {
@@ -83,5 +85,124 @@ describe("listaEmTexto", () => {
 
   it("devolve vazio sem itens", () => {
     expect(listaEmTexto([])).toBe("");
+  });
+});
+
+describe("citaDisciplina", () => {
+  it("acha no topo do documento, como numa nota", () => {
+    expect(citaDisciplina({ disciplinaId: "fisica" }, "fisica")).toBe(true);
+    expect(citaDisciplina({ disciplinaId: "artes" }, "fisica")).toBe(false);
+  });
+
+  it("acha dentro das linhas do boletim", () => {
+    /*
+      É o caso que uma consulta do Firestore não alcança. Sem isto, uma
+      disciplina presente em sessenta boletins pareceria livre, e apagá-la
+      deixaria cada um com uma linha apontando para o nada.
+    */
+    const boletim = {
+      matricula: "26007",
+      disciplinas: [
+        { disciplinaId: "artes", mediaAnual: 8 },
+        { disciplinaId: "fisica", mediaAnual: 7 },
+      ],
+    };
+
+    expect(citaDisciplina(boletim, "fisica")).toBe(true);
+    expect(citaDisciplina(boletim, "quimica")).toBe(false);
+  });
+
+  it("acha dentro das dependências", () => {
+    const boletim = {
+      dependencias: [{ disciplinaId: "matematica", p1: 6, p2: 7 }],
+    };
+
+    expect(citaDisciplina(boletim, "matematica")).toBe(true);
+  });
+
+  it("não confunde o id com outro campo de mesmo valor", () => {
+    // `turmaId` igual a "fisica" não é uma disciplina citada.
+    expect(citaDisciplina({ turmaId: "fisica" }, "fisica")).toBe(false);
+  });
+
+  it("não quebra com nulo, vazio ou tipos simples", () => {
+    expect(citaDisciplina(null, "fisica")).toBe(false);
+    expect(citaDisciplina(undefined, "fisica")).toBe(false);
+    expect(citaDisciplina({}, "fisica")).toBe(false);
+    expect(citaDisciplina([], "fisica")).toBe(false);
+    expect(citaDisciplina("fisica", "fisica")).toBe(false);
+  });
+});
+
+describe("motivoParaNaoApagar, para disciplinas", () => {
+  it("fala de disciplina, e não de turma", () => {
+    expect(
+      motivoParaNaoApagar(
+        [{ colecao: COLECOES.notas, quantos: 340 }],
+        SOMEM_COM_A_DISCIPLINA,
+        "A disciplina",
+      ),
+    ).toBe("A disciplina tem 340 notas.");
+  });
+
+  it("o vínculo de professor some junto, e não impede", () => {
+    // Tirar a matéria do currículo encolhe a grade da turma: é o que se
+    // quer. O vínculo sem a disciplina diria que um professor dá uma
+    // matéria que não existe.
+    expect(
+      motivoParaNaoApagar(
+        [{ colecao: COLECOES.alocacoes, quantos: 12 }],
+        SOMEM_COM_A_DISCIPLINA,
+        "A disciplina",
+      ),
+    ).toBeNull();
+  });
+
+  it("o boletim impede, porque é histórico", () => {
+    expect(
+      motivoParaNaoApagar(
+        [
+          { colecao: COLECOES.alocacoes, quantos: 12 },
+          { colecao: COLECOES.boletins, quantos: 63 },
+        ],
+        SOMEM_COM_A_DISCIPLINA,
+        "A disciplina",
+      ),
+    ).toBe("A disciplina tem 63 boletins.");
+  });
+});
+
+describe("a auditoria nunca impede", () => {
+  it("não conta como uso, nem para turma nem para disciplina", () => {
+    /*
+      Ela cita o documento porque registrou quem o criou. Contá-la
+      impediria apagar qualquer coisa já salva uma vez — ou seja, tudo —
+      e a frase diria "tem 11 em auditoria", que não diz nada a quem está
+      na tela.
+    */
+    expect(
+      motivoParaNaoApagar([{ colecao: COLECOES.auditoria, quantos: 11 }]),
+    ).toBeNull();
+
+    expect(
+      motivoParaNaoApagar(
+        [{ colecao: COLECOES.auditoria, quantos: 11 }],
+        SOMEM_COM_A_DISCIPLINA,
+        "A disciplina",
+      ),
+    ).toBeNull();
+  });
+
+  it("some da frase quando há outro motivo de verdade", () => {
+    expect(
+      motivoParaNaoApagar(
+        [
+          { colecao: COLECOES.auditoria, quantos: 11 },
+          { colecao: COLECOES.notas, quantos: 105 },
+        ],
+        SOMEM_COM_A_DISCIPLINA,
+        "A disciplina",
+      ),
+    ).toBe("A disciplina tem 105 notas.");
   });
 });

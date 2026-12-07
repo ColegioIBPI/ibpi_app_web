@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -16,6 +16,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/core/ui/table";
+import { apagarDisciplina } from "@/features/turmas/actions/apagar-disciplina";
 import { salvarDisciplina } from "@/features/turmas/actions/salvar";
 import type { DisciplinaComId } from "@/features/turmas/services/turmas.server";
 
@@ -40,6 +41,7 @@ export function GestaoDeDisciplinas({
   const [ativa, setAtiva] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [confirmandoApagar, setConfirmandoApagar] = useState(false);
 
   const aberto = criando || emEdicao !== null;
 
@@ -54,6 +56,7 @@ export function GestaoDeDisciplinas({
 
   function abrirEdicao(disciplina: DisciplinaComId) {
     setCriando(false);
+    setConfirmandoApagar(false);
     setEmEdicao(disciplina);
     setNome(disciplina.nome);
     setSigla(disciplina.sigla ?? "");
@@ -65,6 +68,35 @@ export function GestaoDeDisciplinas({
     setCriando(false);
     setEmEdicao(null);
     setErro(null);
+    setConfirmandoApagar(false);
+  }
+
+  /**
+   * Apagar uma disciplina criada por engano.
+   *
+   * A recusa vem do servidor, e por isso o botão não se esconde: ele não
+   * sabe em quantos boletins a disciplina está, e esconder por conta
+   * própria esconderia também o motivo. Melhor deixar clicar e responder
+   * o que encontrou.
+   */
+  async function apagar() {
+    if (!emEdicao) return;
+
+    setErro(null);
+    setSalvando(true);
+
+    const resultado = await apagarDisciplina(emEdicao.id);
+
+    setSalvando(false);
+
+    if (!resultado.ok) {
+      setConfirmandoApagar(false);
+      setErro(resultado.erro ?? "Não foi possível apagar.");
+      return;
+    }
+
+    fechar();
+    router.refresh();
   }
 
   async function salvar() {
@@ -159,14 +191,46 @@ export function GestaoDeDisciplinas({
         title={emEdicao ? "Editar disciplina" : "Nova disciplina"}
         onClose={fechar}
         footer={
-          <>
-            <Button variant="secondary" onClick={fechar}>
-              Cancelar
-            </Button>
-            <Button onClick={salvar} loading={salvando}>
-              Salvar
-            </Button>
-          </>
+          <div className="flex w-full items-center justify-between gap-2">
+            {/* À esquerda e longe de Salvar: apagar não é um salvamento
+                mais forte, e a distância é o que impede o clique por
+                inércia de quem só queria gravar o nome. */}
+            {emEdicao && !confirmandoApagar && (
+              <Button
+                variant="ghost"
+                disabled={salvando}
+                onClick={() => {
+                  setErro(null);
+                  setConfirmandoApagar(true);
+                }}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                Apagar
+              </Button>
+            )}
+
+            {emEdicao && confirmandoApagar && (
+              <Button variant="danger" loading={salvando} onClick={apagar}>
+                <Trash2 className="size-4" aria-hidden />
+                Apagar mesmo
+              </Button>
+            )}
+
+            {!emEdicao && <span />}
+
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={fechar}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={salvar}
+                loading={salvando}
+                disabled={confirmandoApagar}
+              >
+                Salvar
+              </Button>
+            </div>
+          </div>
         }
       >
         <div className="flex flex-col gap-4">
