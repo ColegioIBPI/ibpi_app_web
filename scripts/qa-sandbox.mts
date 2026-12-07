@@ -166,6 +166,14 @@ async function apagar() {
   // recibo da série QA. Deixar sobra é o que faz o próximo relatório sair
   // com um aluno que ninguém reconhece.
   const colecoes = [
+    /*
+      `matriculas` entrou depois: ela virou a verdade do ano letivo — a
+      turma e a situação de cada aluno naquele ano —, e sem ela o
+      `--apagar` deixava `2026-QA-0001` apontando para um aluno que não
+      existe mais. O id dela começa com o ano, não com a matrícula, mas o
+      campo `matricula` carrega a chave e o filtro abaixo a pega.
+    */
+    COLECOES.matriculas,
     COLECOES.notas,
     COLECOES.frequenciaDiaria,
     COLECOES.ocorrencias,
