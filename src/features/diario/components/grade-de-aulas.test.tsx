@@ -15,12 +15,14 @@ const registrarAula = vi.fn();
 const registrarConteudo = vi.fn();
 const registrarChamadaDaAula = vi.fn();
 const removerAula = vi.fn();
+const apagarDiario = vi.fn();
 
 vi.mock("@/features/diario/actions/diario", () => ({
   registrarAula: (dados: unknown) => registrarAula(dados),
   registrarConteudo: (dados: unknown) => registrarConteudo(dados),
   registrarChamadaDaAula: (dados: unknown) => registrarChamadaDaAula(dados),
   removerAula: (dados: unknown) => removerAula(dados),
+  apagarDiario: (dados: unknown) => apagarDiario(dados),
 }));
 
 const ALUNOS = [
@@ -160,5 +162,81 @@ describe("GradeDeAulas", () => {
       "Este diário é de outro professor.",
     );
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("apagar o diário inteiro", () => {
+  beforeEach(() => {
+    apagarDiario.mockResolvedValue({ ok: true, aulas: 2 });
+  });
+
+  it("não oferece apagar um diário que não tem aula", () => {
+    // Não há o que apagar, e o botão só ocuparia espaço na tela de quem
+    // acabou de abrir o diário.
+    montar([]);
+
+    expect(screen.queryByRole("button", { name: /apagar diário/i })).toBeNull();
+  });
+
+  it("diz quantas aulas se perdem antes de apagar", async () => {
+    /*
+      O custo precisa estar na frente de quem clica: aqui não há trava de
+      "só se estiver vazio", porque nada aponta para o diário — o que se
+      perde é o conteúdo dele próprio.
+    */
+    montar([aula(1, "2026-03-02"), aula(2, "2026-03-09")]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar diário/i }),
+    );
+
+    expect(screen.getByText(/Apagar as 2 aulas deste diário/i)).toBeVisible();
+    // O primeiro clique não apaga nada.
+    expect(apagarDiario).not.toHaveBeenCalled();
+  });
+
+  it("só apaga no segundo clique, e manda a alocação e o trimestre", async () => {
+    montar([aula(1, "2026-03-02"), aula(2, "2026-03-09")]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar diário/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar mesmo/i }),
+    );
+
+    expect(apagarDiario).toHaveBeenCalledWith({
+      alocacaoId: "2026-prof1-EM1A-fisica",
+      trimestre: 2,
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("desistir volta ao estado anterior sem apagar", async () => {
+    montar([aula(1, "2026-03-02")]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar diário/i }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /voltar/i }));
+
+    expect(screen.getByText(/Este diário tem 1 aula\./i)).toBeVisible();
+    expect(apagarDiario).not.toHaveBeenCalled();
+  });
+
+  it("mostra o erro do servidor e não recarrega", async () => {
+    apagarDiario.mockResolvedValue({ ok: false, erro: "Diário não encontrado." });
+    montar([aula(1, "2026-03-02")]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar diário/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /apagar mesmo/i }),
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Diário não encontrado.",
+    );
   });
 });

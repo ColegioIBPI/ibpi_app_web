@@ -14,6 +14,7 @@ import {
   registrarAula,
   registrarChamadaDaAula,
   registrarConteudo,
+  apagarDiario,
   removerAula,
 } from "@/features/diario/actions/diario";
 import {
@@ -53,6 +54,7 @@ export function GradeDeAulas({
   const [semAula, setSemAula] = useState<MotivoSemAula | "">("");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [apagando, setApagando] = useState(false);
 
   const ordenadas = ordenarAulas(aulas);
   const pendentes = aulasSemConteudo(aulas);
@@ -231,6 +233,59 @@ export function GradeDeAulas({
           Registrar aula
         </Button>
       </div>
+
+      {/*
+        Apagar o diário inteiro fica **depois** de registrar aula, e só
+        aparece quando há o que apagar. `removerAula` tira uma por vez, e
+        um diário aberto na turma ou no trimestre errado pode ter dezenas:
+        vinte cliques para desfazer um engano é como o engano fica.
+      */}
+      {aulas.length > 0 && (
+        <div className="border-line flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <p className="text-ink-muted text-sm">
+            {apagando ? (
+              <>
+                <strong>Apagar as {aulas.length} aulas deste diário?</strong>{" "}
+                O conteúdo ministrado e a chamada de cada uma vão junto, e
+                não dá para desfazer.
+              </>
+            ) : (
+              `Este diário tem ${aulas.length} ${aulas.length === 1 ? "aula" : "aulas"}.`
+            )}
+          </p>
+
+          <div className="flex gap-2">
+            {apagando && (
+              <Button
+                variant="secondary"
+                disabled={ocupado !== null}
+                onClick={() => setApagando(false)}
+              >
+                Voltar
+              </Button>
+            )}
+
+            <Button
+              variant={apagando ? "danger" : "ghost"}
+              loading={ocupado === "apagar"}
+              onClick={() => {
+                if (!apagando) {
+                  setErro(null);
+                  setApagando(true);
+                  return;
+                }
+
+                void executar("apagar", () =>
+                  apagarDiario({ alocacaoId, trimestre }),
+                );
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              {apagando ? "Apagar mesmo" : "Apagar diário"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {alunos.length > 0 && aulas.length > 0 && (
         <div className="border-line border-t pt-4">

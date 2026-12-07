@@ -474,6 +474,30 @@ Em `presencas` **só entra quem faltou** (`{"26029": false}`). Quem não está n
 mapa esteve presente. Gravar `true` para os presentes encheria o documento com
 a turma inteira a cada aula, e o significado seria o mesmo.
 
+#### Apagar o diário inteiro
+
+`Diário de classe › a disciplina › Apagar diário` apaga o documento do
+trimestre, com as aulas dentro. Existe porque remover aula por aula é o que
+havia, e um diário aberto na turma ou no trimestre errado pode ter dezenas:
+vinte cliques para desfazer um engano é como o engano fica.
+
+**Não há trava de "só se estiver vazio"**, como nas turmas e nas
+disciplinas, e a diferença é real. Lá a trava protege o que *outros*
+documentos apontam — apagar deixaria notas e boletins órfãos. Aqui nada
+aponta para o diário: ele é folha. O que se perde é o conteúdo dele próprio,
+e isso é decisão de quem o escreveu.
+
+Por isso a tela diz **quantas aulas** vão junto antes de perguntar, e pede
+um segundo clique. O custo precisa estar na frente de quem clica, já que
+não há volta.
+
+O escopo é o das outras ações do diário: o professor só alcança as turmas
+dele. O Admin SDK ignora as Security Rules, e o diário de outra turma tem
+falta e nome de aluno.
+
+A **frequência diária** é coleção separada e não é tocada: ela é o registro
+da portaria, não o da aula.
+
 ### `ocorrencias/{id}`
 
 > `visivelParaResponsavel` e `visivelParaAluno` decidem quem lê a ocorrência

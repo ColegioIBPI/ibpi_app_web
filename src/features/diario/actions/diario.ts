@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { gravarComAuditoria } from "@/core/auditoria/registrar";
+import {
+  corpoDaAuditoria,
+  gravarComAuditoria,
+} from "@/core/auditoria/registrar";
 import { exigirPermissao } from "@/core/auth/guards";
 import { getAdminDb } from "@/core/firebase/admin";
 import {
@@ -218,6 +221,80 @@ export async function removerAula(
   revalidar(entrada.data.alocacaoId, entrada.data.trimestre);
 
   return { ok: true };
+}
+
+export interface ResultadoDeApagar extends ResultadoDoDiario {
+  /** Quantas aulas foram apagadas, para a tela dizer o que se perdeu. */
+  aulas?: number;
+}
+
+/**
+ * Apaga o diário inteiro de um trimestre.
+ *
+ * Existe porque `removerAula` tira uma por vez, e um diário aberto por
+ * engano — turma errada, trimestre errado, massa de teste — pode ter
+ * dezenas. Vinte cliques para desfazer um engano é como o engano fica.
+ *
+ * **Não há trava de "só se estiver vazio"**, como nas turmas e nas
+ * disciplinas, e a diferença é real: lá a trava protege o que *outros*
+ * documentos apontam, e apagar deixaria notas e boletins órfãos. Aqui
+ * nada aponta para o diário — ele é folha. O que se perde é o conteúdo
+ * dele próprio, e isso é decisão de quem o escreveu, não do sistema.
+ *
+ * Por isso a tela diz **quantas aulas** vão junto antes de perguntar: o
+ * custo precisa estar na frente de quem clica, já que não há volta.
+ *
+ * O escopo é o mesmo das outras ações: o professor só alcança as turmas
+ * dele, porque o Admin SDK ignora as Security Rules e o diário de outra
+ * turma tem falta e nome de aluno.
+ */
+export async function apagarDiario(
+  dados: z.infer<typeof contextoSchema>,
+): Promise<ResultadoDeApagar> {
+  const entrada = contextoSchema.safeParse(dados);
+  if (!entrada.success) {
+    return { ok: false, erro: entrada.error.issues[0]?.message };
+  }
+
+  const contexto = await abrir(entrada.data.alocacaoId, entrada.data.trimestre);
+  if ("erro" in contexto) return { ok: false, erro: contexto.erro };
+
+  const { sessao, diario, referencia } = contexto;
+  if (!diario) return { ok: false, erro: "Diário não encontrado." };
+
+  const aulas = diario.aulas.length;
+
+  /*
+    `gravarComAuditoria` grava com merge — ela não apaga. Aqui o documento
+    some e a trilha vai à parte, como nas outras ações de apagar: o
+    registro de quem apagou e quantas aulas havia fica, e é ele que
+    responde meses depois.
+  */
+  const lote = getAdminDb().batch();
+
+  lote.delete(referencia);
+
+  lote.set(
+    getAdminDb().collection(COLECOES.auditoria).doc(),
+    corpoDaAuditoria({
+      colecao: COLECOES.diarioClasse,
+      documentoId: referencia.id,
+      acao: "removeu",
+      alteracoes: {
+        aulas: { de: aulas, para: 0 },
+        turma: { de: diario.turmaCodigo ?? diario.turmaId, para: null },
+        disciplina: { de: diario.disciplinaNome ?? diario.disciplinaId, para: null },
+      },
+      autor: sessao,
+      em: new Date().toISOString(),
+    }),
+  );
+
+  await lote.commit();
+
+  revalidar(entrada.data.alocacaoId, entrada.data.trimestre);
+
+  return { ok: true, aulas };
 }
 
 /** Carrega o contexto e verifica o escopo — usado por todas as ações. */
